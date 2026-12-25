@@ -1,6 +1,8 @@
 #include "../../media/tangkap.h"
 
 #define WIN32_LEAN_AND_MEAN
+#define CINTERFACE
+#define COBJMACROS
 #define INITGUID
 #include <windows.h>
 #include <wincodec.h>

@@ -1,5 +1,7 @@
 # Host Windows SnapDesk
 
+Host Windows memakai C++ untuk panel, peladen, dan sesi. Inti bersama, tangkap layar, dan suara tetap C.
+
 ## Bangun
 
 ```powershell

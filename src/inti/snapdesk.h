@@ -8,6 +8,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define SNAPDESK_VERSI "0.1.0"
 #define SNAPDESK_PORTO_BAWAAN 7455
 #define SNAPDESK_NAMA "SnapDesk"
@@ -55,5 +59,9 @@ int sd_muat_pengaturan(SdPengaturan *p);
 int sd_simpan_pengaturan(const SdPengaturan *p);
 void sd_buat_kode_acak(char *keluar, size_t panjang);
 void sd_buat_token(char *keluar, size_t ukuran);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

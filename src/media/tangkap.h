@@ -3,6 +3,10 @@
 
 #include "../inti/snapdesk.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int sd_tangkap_siapkan(void);
 void sd_tangkap_tutup(void);
 int sd_daftar_layar(SdLayar *daftar, int maks);
@@ -11,5 +15,9 @@ int sd_tangkap_bgra(unsigned char **piksel, int *lebar, int *tinggi, int *langka
 int sd_jpeg_dari_bgra(const unsigned char *bgra, int lebar, int tinggi, int langkah,
                       int kualitas, unsigned char **jpeg, size_t *ukuran_jpeg);
 void sd_batas_tangkap(int *kiri, int *atas, int *lebar, int *tinggi);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -12,25 +12,28 @@ if (-not (Test-Path $vcvars)) {
     throw "Visual Studio 2022 Community tidak ditemukan."
 }
 
-$sumber = @(
+$sumberC = @(
     "src\inti\util.c",
     "src\jaringan\sandi.c",
     "src\jaringan\jsonmini.c",
     "src\jaringan\qr.c",
     "pihak_ketiga\qrcodegen\qrcodegen.c",
     "src\platform\windows\tangkap_win.c",
-    "src\platform\windows\masukan_win.c",
-    "src\platform\windows\papan_win.c",
-    "src\platform\windows\berkas_win.c",
-    "src\platform\windows\audio_win.c",
-    "src\platform\windows\wol_win.c",
-    "src\platform\windows\peladen_win.c",
-    "src\platform\windows\panel_win.c",
-    "src\platform\windows\utama_win.c"
+    "src\platform\windows\audio_win.c"
+) | ForEach-Object { Join-Path $akar $_ }
+
+$sumberCpp = @(
+    "src\platform\windows\masukan_win.cpp",
+    "src\platform\windows\papan_win.cpp",
+    "src\platform\windows\berkas_win.cpp",
+    "src\platform\windows\wol_win.cpp",
+    "src\platform\windows\peladen_win.cpp",
+    "src\platform\windows\panel_win.cpp",
+    "src\platform\windows\utama_win.cpp"
 ) | ForEach-Object { Join-Path $akar $_ }
 
 $exe = Join-Path $keluar "snapdesk.exe"
-$perintah = "`"$vcvars`" && cl /nologo /utf-8 /W3 /O2 /D_CRT_SECURE_NO_WARNINGS /I`"$akar\src`" /I`"$akar\pihak_ketiga\qrcodegen`" /Fe:`"$exe`" $($sumber -join ' ') /link user32.lib gdi32.lib ws2_32.lib ole32.lib windowscodecs.lib bcrypt.lib shell32.lib iphlpapi.lib oleaut32.lib uuid.lib winmm.lib"
+$perintah = "`"$vcvars`" && cl /nologo /utf-8 /W3 /O2 /EHsc /D_CRT_SECURE_NO_WARNINGS /I`"$akar\src`" /I`"$akar\pihak_ketiga\qrcodegen`" /Fe:`"$exe`" $($sumberC -join ' ') $($sumberCpp -join ' ') /link user32.lib gdi32.lib ws2_32.lib ole32.lib windowscodecs.lib bcrypt.lib shell32.lib iphlpapi.lib oleaut32.lib uuid.lib winmm.lib"
 cmd /c $perintah
 if ($LASTEXITCODE -ne 0) { throw "Kompilasi gagal." }
 

@@ -21,7 +21,7 @@ python .\uji\uji_asap.py
 - `src/jaringan` SHA-1, JSON kecil, QR, peladen
 - `src/media` tangkap layar dan suara
 - `src/masukan` suntik tetikus dan papan ketik
-- `src/platform/windows` implementasi Win32
+- `src/platform/windows` implementasi Win32 dalam C++, kecuali tangkap layar dan suara yang tetap C
 - `web/` penampil
 - `linux/` dan `macos/` host untuk sistem itu
 

@@ -29,16 +29,16 @@ static unsigned char g_modul[64 * 64];
 static int g_sisi_qr = 0;
 static HFONT g_judul, g_teks, g_kecil;
 
-static COLORREF WARNA_KERTAS = RGB(243, 237, 227);
+static COLORREF WARNA_KERTAS = RGB(255, 255, 255);
 static COLORREF WARNA_TINTA = RGB(28, 36, 48);
 static COLORREF WARNA_TEMBAGA = RGB(196, 101, 45);
-static COLORREF WARNA_REDAM = RGB(90, 84, 74);
+static COLORREF WARNA_REDAM = RGB(92, 92, 92);
 
 static void gambar_qr(HDC hdc, int x, int y, int ukuran)
 {
     int i, j, sel;
     HBRUSH tinta = CreateSolidBrush(WARNA_TINTA);
-    HBRUSH kertas = CreateSolidBrush(RGB(255, 252, 246));
+    HBRUSH kertas = CreateSolidBrush(RGB(255, 255, 255));
     RECT kotak = {x, y, x + ukuran, y + ukuran};
     FillRect(hdc, &kotak, kertas);
     if (g_sisi_qr <= 0) {
@@ -83,13 +83,13 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
     switch (pesan) {
     case WM_CREATE: {
         CreateWindowA("BUTTON", "Salin URL", WS_CHILD | WS_VISIBLE,
-                      28, 560, 120, 36, hwnd, (HMENU)ID_SALIN, NULL, NULL);
+                      28, 430, 120, 36, hwnd, (HMENU)ID_SALIN, NULL, NULL);
         CreateWindowA("BUTTON", "Buka penampil", WS_CHILD | WS_VISIBLE,
-                      156, 560, 140, 36, hwnd, (HMENU)ID_BUKA, NULL, NULL);
+                      156, 430, 140, 36, hwnd, (HMENU)ID_BUKA, NULL, NULL);
         CreateWindowA("BUTTON", "Wake-on-LAN", WS_CHILD | WS_VISIBLE,
-                      304, 560, 120, 36, hwnd, (HMENU)ID_BANGUN, NULL, NULL);
+                      304, 430, 120, 36, hwnd, (HMENU)ID_BANGUN, NULL, NULL);
         CreateWindowA("BUTTON", "Keluar", WS_CHILD | WS_VISIBLE,
-                      432, 560, 100, 36, hwnd, (HMENU)ID_KELUAR, NULL, NULL);
+                      432, 430, 100, 36, hwnd, (HMENU)ID_KELUAR, NULL, NULL);
         SetTimer(hwnd, 1, 1000, NULL);
         return 0;
     }
@@ -106,8 +106,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         else if (LOWORD(w) == ID_BUKA) ShellExecuteA(hwnd, "open", g_status->url_lokal, NULL, NULL, SW_SHOWNORMAL);
         else if (LOWORD(w) == ID_BANGUN) {
             char mac[64] = {0};
-            if (DialogBoxParamA) {}
-            /* Minta MAC lewat kotak sederhana: pakai input box Win32 tidak ada, jadi pakai clipboard jika berisi MAC. */
+            /* MAC diambil dari papan klip karena panel tidak punya kotak input terpisah. */
             if (OpenClipboard(hwnd)) {
                 HANDLE h = GetClipboardData(CF_TEXT);
                 if (h) strncpy(mac, (char *)GlobalLock(h), 63);
@@ -156,7 +155,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             DrawTextA(hdc, "Jangan buka port ini ke internet publik.", -1, &teks2, DT_LEFT | DT_WORDBREAK);
         }
         snprintf(baris, sizeof(baris), "Versi %s", SNAPDESK_VERSI);
-        TextOutA(hdc, 28, 520, baris, (int)strlen(baris));
+        TextOutA(hdc, 28, 400, baris, (int)strlen(baris));
         DeleteObject(kertas);
         EndPaint(hwnd, &ps);
         return 0;
@@ -186,6 +185,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     HICON ikon;
     g_atur = pengaturan;
     g_status = status;
+    SetProcessDPIAware();
     muat_qr();
 
     g_judul = CreateFontA(28, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,

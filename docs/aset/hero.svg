@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="280" viewBox="0 0 900 280" role="img" aria-label="Alur SnapDesk: host di komputer, penampil di HP atau peramban">
+  <rect width="900" height="280" fill="#ffffff"/>
+  <rect x="40" y="48" width="240" height="160" rx="12" fill="#ffffff" stroke="#1c2430" stroke-width="3"/>
+  <rect x="58" y="66" width="204" height="112" rx="6" fill="#1c2430"/>
+  <circle cx="160" cy="122" r="28" fill="#c4652d"/>
+  <rect x="130" y="208" width="60" height="10" rx="2" fill="#1c2430"/>
+  <text x="160" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Host SnapDesk</text>
+  <path d="M300 128 H390" stroke="#c4652d" stroke-width="4"/>
+  <polygon points="390,120 408,128 390,136" fill="#c4652d"/>
+  <rect x="430" y="70" width="180" height="116" rx="10" fill="#ffffff" stroke="#1c2430" stroke-width="3"/>
+  <text x="520" y="122" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" fill="#1c2430">HTTP + WebSocket</text>
+  <text x="520" y="146" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">porto 7455</text>
+  <path d="M630 128 H720" stroke="#c4652d" stroke-width="4"/>
+  <polygon points="720,120 738,128 720,136" fill="#c4652d"/>
+  <rect x="750" y="40" width="110" height="176" rx="16" fill="#ffffff" stroke="#1c2430" stroke-width="3"/>
+  <rect x="762" y="58" width="86" height="132" rx="4" fill="#f5f5f5"/>
+  <text x="805" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Penampil</text>
+</svg>

@@ -161,7 +161,7 @@ document.getElementById("tombol-audio").addEventListener("click", (acara) => {
   if (audioNyala && konteksAudio) konteksAudio.resume();
 });
 document.getElementById("tombol-tema").addEventListener("click", () => {
-  document.body.classList.toggle("tema-terang");
+  document.body.classList.toggle("tema-gelap");
 });
 document.getElementById("tombol-cad").addEventListener("click", () => kirim({ jenis: "cad" }));
 pilihLayar.addEventListener("change", () => kirim({ jenis: "layar", indeks: Number(pilihLayar.value) }));
