@@ -77,6 +77,6 @@ else:
     if data and data[0] == 1:
         jpeg = data[5:]
         print("jpeg", jpeg[:2] == b"\xff\xd8", "byte", len(jpeg))
-        Path(r"D:\Project-Kuliah\SnapDesk\docs\ssan\bingkai-uji.jpg").write_bytes(jpeg)
+        Path(r"D:\Project-Kuliah\SnapDesk\keluaran\bingkai-uji.jpg").write_bytes(jpeg)
 s.close()
 print("asap selesai")

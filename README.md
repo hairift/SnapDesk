@@ -80,11 +80,11 @@ Port bawaan: `7455`.
 
 <br />
 
-## Cuplikan
+## Tampilan
 
 | Panel host | Halaman masuk | Penampil |
 | --- | --- | --- |
-| ![Panel SnapDesk](docs/ssan/panel-host.png) | ![Masuk SnapDesk](docs/ssan/masuk.png) | ![Penampil SnapDesk](docs/ssan/penampil-sesi.png) |
+| ![Panel SnapDesk](docs/ssan/panel-020.png) | ![Masuk SnapDesk](docs/ssan/masuk-020.png) | ![Penampil SnapDesk](docs/ssan/penampil-020.png) |
 
 <br />
 
