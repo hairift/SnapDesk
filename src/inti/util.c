@@ -202,3 +202,10 @@ void sd_putar_rahasia(SdPengaturan *p)
     p->kode_waktu = (long)time(NULL);
     sd_simpan_pengaturan(p);
 }
+
+void sd_putar_kode_akses(SdPengaturan *p)
+{
+    sd_buat_kode_acak(p->kode_akses, 8);
+    p->kode_waktu = (long)time(NULL);
+    sd_simpan_pengaturan(p);
+}

@@ -1,5 +1,12 @@
 # Catatan rilis SnapDesk
 
+## 0.2.1 (2026-12-25)
+
+- Logo dan ikon baru bergaya 3D ramah, plus diagram hero yang lebih rapi
+- Panel host: QR tidak lagi berkedip setiap detik; kode akses berganti otomatis tiap 60 detik tanpa memutus sesi aktif
+- Penampil peramban: bilah kaca, animasi laci, dan tipografi yang lebih nyaman
+- Screenshot dokumentasi dan GIF demo diperbarui
+
 ## 0.2.0 (2026-12-25)
 
 - WebRTC LAN untuk video H.264, dengan cadangan WebSocket

@@ -4,6 +4,8 @@
   --redam: #5c5c5c;
   --tembaga: #a34e22;
   --tembaga-merek: #c4652d;
+  --hijau-merek: #0d9488;
+  --hijau-merek-terang: #14b8a6;
   --garis: #e6e6e6;
   --bahaya: #8f2d2d;
   --zinc-950: #09090b;
@@ -13,10 +15,13 @@
   --zinc-400: #a1a1aa;
   --zinc-50: #fafafa;
   --merah: #dc2626;
-  --radius-kecil: 6px;
-  --radius-sedang: 10px;
-  --bayang-angkat: 0 10px 28px rgba(0, 0, 0, 0.28);
-  --gerak: 150ms;
+  --radius-kecil: 8px;
+  --radius-sedang: 14px;
+  --bayang-angkat: 0 16px 40px rgba(0, 0, 0, 0.32);
+  --bayang-kaca: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --gerak: 180ms;
+  --kaca: rgba(24, 24, 27, 0.82);
+  --kaca-garis: rgba(63, 63, 70, 0.9);
 }
 
 * { box-sizing: border-box; }
@@ -26,9 +31,10 @@ html, body {
   min-height: 100%;
   background: var(--putih);
   color: var(--tinta);
-  font-family: "Segoe UI", sans-serif;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 a, button, select, input, label, summary {
@@ -57,7 +63,7 @@ button:disabled, input:disabled {
   flex-direction: column;
   justify-content: space-between;
   border-right: 1px solid var(--garis);
-  background: var(--putih);
+  background: linear-gradient(165deg, #ffffff 0%, #f0fdfa 55%, #ffffff 100%);
 }
 
 .merek {
@@ -115,6 +121,7 @@ button:disabled, input:disabled {
   border: 1px solid var(--garis);
   border-radius: var(--radius-sedang);
   padding: 32px;
+  box-shadow: 0 12px 40px rgba(28, 36, 48, 0.08);
 }
 
 .kartu-masuk h2 {
@@ -198,11 +205,13 @@ input[type="text"], input[type="password"], input[type="file"], select {
   gap: 6px;
   align-items: center;
   width: min(920px, calc(100vw - 24px));
-  padding: 8px;
-  background: var(--zinc-900);
-  border: 1px solid var(--zinc-700);
-  border-radius: var(--radius-sedang);
-  box-shadow: var(--bayang-angkat);
+  padding: 10px 12px;
+  background: var(--kaca);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--kaca-garis);
+  border-radius: calc(var(--radius-sedang) + 2px);
+  box-shadow: var(--bayang-kaca);
 }
 
 .bilah .merek-kecil {
@@ -222,12 +231,22 @@ input[type="text"], input[type="password"], input[type="file"], select {
   flex-shrink: 0;
   border-radius: var(--radius-kecil);
   border: 1px solid var(--zinc-700);
-  background: var(--zinc-800);
+  background: rgba(39, 39, 42, 0.85);
   color: var(--zinc-50);
   padding: 0 10px;
   font: inherit;
   font-size: 13px;
-  transition: background var(--gerak) ease, border-color var(--gerak) ease;
+  transition: background var(--gerak) ease, border-color var(--gerak) ease, transform var(--gerak) ease;
+}
+
+.bilah button:hover:not(:disabled),
+.bilah select:hover {
+  border-color: var(--hijau-merek-terang);
+  background: rgba(45, 45, 48, 0.95);
+}
+
+.bilah button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .bilah select { max-width: 180px; }
@@ -262,12 +281,14 @@ input[type="text"], input[type="password"], input[type="file"], select {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--zinc-700);
   border-radius: 999px;
   color: var(--zinc-400);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  background: rgba(9, 9, 11, 0.35);
 }
 
 .panggung {
@@ -337,13 +358,21 @@ input[type="text"], input[type="password"], input[type="file"], select {
   bottom: 84px;
   z-index: 5;
   width: min(360px, calc(100vw - 24px));
-  background: var(--zinc-900);
+  background: var(--kaca);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: var(--zinc-50);
   border-radius: var(--radius-sedang);
-  border: 1px solid var(--zinc-700);
-  padding: 16px;
+  border: 1px solid var(--kaca-garis);
+  padding: 18px;
   display: none;
-  box-shadow: var(--bayang-angkat);
+  box-shadow: var(--bayang-kaca);
+  animation: laci-masuk var(--gerak) ease-out;
+}
+
+@keyframes laci-masuk {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .laci.buka { display: block; }

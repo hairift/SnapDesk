@@ -32,9 +32,17 @@ static HWND g_jendela;
 static NOTIFYICONDATAA g_baki;
 static unsigned char g_modul[64 * 64];
 static int g_sisi_qr = 0;
+static HBITMAP g_qr_bitmap = NULL;
+static int g_qr_bitmap_px = 0;
 static HFONT g_judul, g_teks, g_kecil, g_kode;
 static HICON g_ikon, g_ikon_kecil;
 static int g_dpi = 96;
+static int g_terakhir_klien = -1;
+static int g_terakhir_fps = -1;
+static int g_terakhir_lebar = -1;
+static int g_terakhir_tinggi = -1;
+static int g_sisa_putar_kode = 60;
+#define SD_PANEL_PUTAR_KODE_DETIK 60
 
 static COLORREF WARNA_KERTAS = RGB(255, 255, 255);
 static COLORREF WARNA_TINTA = RGB(28, 36, 48);
@@ -48,9 +56,102 @@ static int px(int nilai)
     return MulDiv(nilai, g_dpi, 96);
 }
 
+static void gambar_qr(HDC hdc, int x, int y, int ukuran);
+
 static void muat_qr(void)
 {
+    int dalam = px(216);
+    HDC layar, mem;
+    HBITMAP lama;
+    HBRUSH kertas;
+    RECT kotak;
     g_sisi_qr = sd_qr_buat(g_status->url_lan, g_modul, 64);
+    if (g_qr_bitmap) {
+        DeleteObject(g_qr_bitmap);
+        g_qr_bitmap = NULL;
+        g_qr_bitmap_px = 0;
+    }
+    if (g_sisi_qr <= 0 || dalam < 8) return;
+    layar = GetDC(NULL);
+    if (!layar) return;
+    mem = CreateCompatibleDC(layar);
+    ReleaseDC(NULL, layar);
+    if (!mem) return;
+    g_qr_bitmap = CreateCompatibleBitmap(mem, dalam, dalam);
+    if (!g_qr_bitmap) {
+        DeleteDC(mem);
+        return;
+    }
+    lama = (HBITMAP)SelectObject(mem, g_qr_bitmap);
+    kertas = CreateSolidBrush(WARNA_KERTAS);
+    kotak.left = 0;
+    kotak.top = 0;
+    kotak.right = dalam;
+    kotak.bottom = dalam;
+    FillRect(mem, &kotak, kertas);
+    DeleteObject(kertas);
+    gambar_qr(mem, 0, 0, dalam);
+    SelectObject(mem, lama);
+    DeleteDC(mem);
+    g_qr_bitmap_px = dalam;
+}
+
+static int area_kena(const RECT *target, const RECT *clip)
+{
+    RECT potong;
+    return IntersectRect(&potong, target, clip);
+}
+
+static void salin_qr_ke(HDC hdc, int x, int y, int ukuran)
+{
+    HDC mem;
+    HGDIOBJ lama;
+    if (g_qr_bitmap && g_qr_bitmap_px > 0) {
+        mem = CreateCompatibleDC(hdc);
+        lama = SelectObject(mem, g_qr_bitmap);
+        SetStretchBltMode(hdc, HALFTONE);
+        StretchBlt(hdc, x, y, ukuran, ukuran, mem, 0, 0, g_qr_bitmap_px, g_qr_bitmap_px, SRCCOPY);
+        SelectObject(mem, lama);
+        DeleteDC(mem);
+        return;
+    }
+    gambar_qr(hdc, x, y, ukuran);
+}
+
+static void region_qr(RECT *keluar)
+{
+    int qr_ukuran = px(236);
+    keluar->left = px(44);
+    keluar->top = px(108);
+    keluar->right = keluar->left + qr_ukuran;
+    keluar->bottom = keluar->top + qr_ukuran;
+}
+
+static void region_kode_aktif(RECT *keluar)
+{
+    keluar->left = px(320);
+    keluar->top = px(208);
+    keluar->right = px(620);
+    keluar->bottom = px(332);
+}
+
+static void region_status_sesi(RECT *keluar)
+{
+    keluar->left = px(320);
+    keluar->top = px(332);
+    keluar->right = px(620);
+    keluar->bottom = px(372);
+}
+
+static void putar_kode_panel(HWND hwnd)
+{
+    sd_putar_kode_akses(g_atur);
+    g_sisa_putar_kode = SD_PANEL_PUTAR_KODE_DETIK;
+    {
+        RECT kode;
+        region_kode_aktif(&kode);
+        InvalidateRect(hwnd, &kode, FALSE);
+    }
 }
 
 static void gambar_qr(HDC hdc, int x, int y, int ukuran)
@@ -210,6 +311,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
                       0, 0, 0, 0, hwnd, (HMENU)ID_AUTOSTART, NULL, NULL);
         CheckDlgButton(hwnd, ID_AUTOSTART, sd_autostart_baca() ? BST_CHECKED : BST_UNCHECKED);
         tata_kontrol(hwnd);
+        g_sisa_putar_kode = SD_PANEL_PUTAR_KODE_DETIK;
         SetTimer(hwnd, 1, 1000, NULL);
         return 0;
     }
@@ -232,8 +334,33 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             KillTimer(hwnd, 2);
             SetWindowTextA(GetDlgItem(hwnd, ID_SALIN_URL), "Salin tautan");
             SetWindowTextA(GetDlgItem(hwnd, ID_SALIN_KODE), "Salin kode");
+            return 0;
         }
-        InvalidateRect(hwnd, NULL, FALSE);
+        if (w == 1) {
+            RECT status, kode;
+            int status_berubah = 0;
+            if (g_status->klien_aktif != g_terakhir_klien ||
+                g_status->fps_terukur != g_terakhir_fps ||
+                g_status->lebar != g_terakhir_lebar ||
+                g_status->tinggi != g_terakhir_tinggi) {
+                g_terakhir_klien = g_status->klien_aktif;
+                g_terakhir_fps = g_status->fps_terukur;
+                g_terakhir_lebar = g_status->lebar;
+                g_terakhir_tinggi = g_status->tinggi;
+                status_berubah = 1;
+            }
+            if (g_sisa_putar_kode > 0) g_sisa_putar_kode--;
+            if (g_sisa_putar_kode <= 0) {
+                putar_kode_panel(hwnd);
+                return 0;
+            }
+            region_kode_aktif(&kode);
+            InvalidateRect(hwnd, &kode, FALSE);
+            if (status_berubah) {
+                region_status_sesi(&status);
+                InvalidateRect(hwnd, &status, FALSE);
+            }
+        }
         return 0;
     case WM_CTLCOLORBTN:
     case WM_CTLCOLORSTATIC:
@@ -281,70 +408,117 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hwnd, &ps);
-        RECT klien, kartu, qr_kotak, url_kotak;
+        RECT klien, kartu, qr_kotak, url_kotak, judul_kotak, kode_kotak, status_kotak;
+        const RECT *clip = &ps.rcPaint;
         HBRUSH kertas = CreateSolidBrush(WARNA_KERTAS);
         char baris[256];
         int qr_ukuran;
         GetClientRect(hwnd, &klien);
-        FillRect(hdc, &klien, kertas);
+        FillRect(hdc, clip, kertas);
         SetBkMode(hdc, TRANSPARENT);
 
-        if (g_ikon) DrawIconEx(hdc, px(28), px(22), g_ikon, px(44), px(44), 0, NULL, DI_NORMAL);
-        SelectObject(hdc, g_judul);
-        SetTextColor(hdc, WARNA_TINTA);
-        TextOutA(hdc, px(84), px(22), "SnapDesk", 8);
-        SelectObject(hdc, g_kecil);
-        SetTextColor(hdc, WARNA_REDAM);
-        TextOutA(hdc, px(84), px(52), "Pindai QR di HP, atau salin tautan LAN.", 40);
-        snprintf(baris, sizeof(baris), "Versi %s", SNAPDESK_VERSI);
-        TextOutA(hdc, klien.right - px(108), px(28), baris, (int)strlen(baris));
+        judul_kotak.left = 0;
+        judul_kotak.top = 0;
+        judul_kotak.right = klien.right;
+        judul_kotak.bottom = px(80);
+        if (area_kena(&judul_kotak, clip)) {
+            if (g_ikon) DrawIconEx(hdc, px(28), px(22), g_ikon, px(44), px(44), 0, NULL, DI_NORMAL);
+            SelectObject(hdc, g_judul);
+            SetTextColor(hdc, WARNA_TINTA);
+            TextOutA(hdc, px(84), px(22), "SnapDesk", 8);
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_REDAM);
+            TextOutA(hdc, px(84), px(52), "Pindai QR di HP, atau salin tautan LAN.", 40);
+            snprintf(baris, sizeof(baris), "Versi %s", SNAPDESK_VERSI);
+            TextOutA(hdc, klien.right - px(108), px(28), baris, (int)strlen(baris));
+        }
 
         kartu.left = px(24);
         kartu.top = px(84);
         kartu.right = klien.right - px(24);
         kartu.bottom = klien.bottom - px(108);
-        isi_bulat(hdc, kartu, px(12), WARNA_KARTU, WARNA_GARIS);
+        if (area_kena(&kartu, clip)) {
+            isi_bulat(hdc, kartu, px(12), WARNA_KARTU, WARNA_GARIS);
+        }
 
         qr_ukuran = px(236);
         qr_kotak.left = px(44);
         qr_kotak.top = px(108);
         qr_kotak.right = qr_kotak.left + qr_ukuran;
         qr_kotak.bottom = qr_kotak.top + qr_ukuran;
-        isi_bulat(hdc, qr_kotak, px(10), WARNA_KERTAS, WARNA_GARIS);
-        gambar_qr(hdc, qr_kotak.left + px(10), qr_kotak.top + px(10), qr_ukuran - px(20));
-
-        SelectObject(hdc, g_kecil);
-        SetTextColor(hdc, WARNA_REDAM);
-        TextOutA(hdc, px(332), px(112), "Alamat LAN", 10);
-        url_kotak.left = px(332);
-        url_kotak.top = px(132);
-        url_kotak.right = klien.right - px(44);
-        url_kotak.bottom = px(168);
-        isi_bulat(hdc, url_kotak, px(8), WARNA_KERTAS, WARNA_GARIS);
-        SelectObject(hdc, g_kecil);
-        SetTextColor(hdc, WARNA_TINTA);
-        {
-            RECT teks_url = url_kotak;
-            teks_url.left += px(10);
-            DrawTextA(hdc, g_status->url_lan, -1, &teks_url, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+        if (area_kena(&qr_kotak, clip)) {
+            isi_bulat(hdc, qr_kotak, px(10), WARNA_KERTAS, WARNA_GARIS);
+            salin_qr_ke(hdc, qr_kotak.left + px(10), qr_kotak.top + px(10), qr_ukuran - px(20));
         }
 
-        SelectObject(hdc, g_kecil);
-        SetTextColor(hdc, WARNA_REDAM);
-        TextOutA(hdc, px(332), px(220), "Kode akses", 10);
-        SelectObject(hdc, g_kode);
-        SetTextColor(hdc, WARNA_TEMBAGA);
-        TextOutA(hdc, px(332), px(242), g_atur->kode_akses, (int)strlen(g_atur->kode_akses));
+        url_kotak.left = px(332);
+        url_kotak.top = px(108);
+        url_kotak.right = klien.right - px(44);
+        url_kotak.bottom = px(176);
+        if (area_kena(&url_kotak, clip)) {
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_REDAM);
+            TextOutA(hdc, px(332), px(112), "Alamat LAN", 10);
+        }
+        url_kotak.top = px(132);
+        url_kotak.bottom = px(168);
+        if (area_kena(&url_kotak, clip)) {
+            isi_bulat(hdc, url_kotak, px(8), WARNA_KERTAS, WARNA_GARIS);
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_TINTA);
+            {
+                RECT teks_url = url_kotak;
+                teks_url.left += px(10);
+                DrawTextA(hdc, g_status->url_lan, -1, &teks_url, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+            }
+        }
 
-        SelectObject(hdc, g_kecil);
-        SetTextColor(hdc, WARNA_REDAM);
-        snprintf(baris, sizeof(baris), "Sesi aktif %d   %dx%d   %d bingkai/dtk",
-                 g_status->klien_aktif, g_status->lebar, g_status->tinggi, g_status->fps_terukur);
-        TextOutA(hdc, px(332), px(344), baris, (int)strlen(baris));
-        TextOutA(hdc, px(44), qr_kotak.bottom + px(12), "Arahkan kamera HP ke QR ini.", 29);
+        kode_kotak.left = px(332);
+        kode_kotak.top = px(208);
+        kode_kotak.right = klien.right - px(44);
+        kode_kotak.bottom = px(300);
+        region_kode_aktif(&kode_kotak);
+        if (area_kena(&kode_kotak, clip)) {
+            RECT hapus = kode_kotak;
+            HBRUSH kartu_kuas = CreateSolidBrush(WARNA_KARTU);
+            FillRect(hdc, &hapus, kartu_kuas);
+            DeleteObject(kartu_kuas);
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_REDAM);
+            TextOutA(hdc, px(332), px(220), "Kode akses", 10);
+            SelectObject(hdc, g_kode);
+            SetTextColor(hdc, WARNA_TEMBAGA);
+            TextOutA(hdc, px(332), px(242), g_atur->kode_akses, (int)strlen(g_atur->kode_akses));
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_REDAM);
+            snprintf(baris, sizeof(baris), "Kode baru otomatis dalam %d detik", g_sisa_putar_kode);
+            TextOutA(hdc, px(332), px(278), baris, (int)strlen(baris));
+        }
 
-        TextOutA(hdc, px(28), klien.bottom - px(118),
-                 "Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.", 76);
+        status_kotak.left = px(332);
+        status_kotak.top = px(328);
+        status_kotak.right = klien.right - px(44);
+        status_kotak.bottom = px(380);
+        if (area_kena(&status_kotak, clip)) {
+            RECT hapus = status_kotak;
+            HBRUSH kartu_kuas = CreateSolidBrush(WARNA_KARTU);
+            FillRect(hdc, &hapus, kartu_kuas);
+            DeleteObject(kartu_kuas);
+            SelectObject(hdc, g_kecil);
+            SetTextColor(hdc, WARNA_REDAM);
+            snprintf(baris, sizeof(baris), "Sesi aktif %d   %dx%d   %d bingkai/dtk",
+                     g_status->klien_aktif, g_status->lebar, g_status->tinggi, g_status->fps_terukur);
+            TextOutA(hdc, px(332), px(344), baris, (int)strlen(baris));
+        }
+
+        if (area_kena(&qr_kotak, clip)) {
+            TextOutA(hdc, px(44), qr_kotak.bottom + px(12), "Arahkan kamera HP ke QR ini.", 29);
+        }
+
+        if (clip->bottom >= klien.bottom - px(120)) {
+            TextOutA(hdc, px(28), klien.bottom - px(118),
+                     "Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.", 76);
+        }
         DeleteObject(kertas);
         EndPaint(hwnd, &ps);
         return 0;
@@ -369,6 +543,10 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         ShowWindow(hwnd, SW_HIDE);
         return 0;
     case WM_DESTROY:
+        if (g_qr_bitmap) {
+            DeleteObject(g_qr_bitmap);
+            g_qr_bitmap = NULL;
+        }
         Shell_NotifyIconA(NIM_DELETE, &g_baki);
         sd_peladen_henti();
         PostQuitMessage(0);
@@ -389,13 +567,13 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     g_atur = pengaturan;
     g_status = status;
     sd_dpi_siapkan();
-    muat_qr();
 
     layar = GetDC(NULL);
     g_dpi = layar ? GetDeviceCaps(layar, LOGPIXELSX) : 96;
     if (layar) ReleaseDC(NULL, layar);
     if (g_dpi <= 0) g_dpi = 96;
     buat_huruf();
+    muat_qr();
 
     memset(&kelas, 0, sizeof(kelas));
     kelas.lpfnWndProc = prosedur;

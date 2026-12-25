@@ -84,7 +84,7 @@ Port bawaan: `7455`.
 
 | Panel host | Halaman masuk | Penampil |
 | --- | --- | --- |
-| ![Panel SnapDesk](docs/ssan/panel-020.png) | ![Masuk SnapDesk](docs/ssan/masuk-020.png) | ![Penampil SnapDesk](docs/ssan/penampil-020.png) |
+| ![Panel SnapDesk](docs/ssan/panel-021.png) | ![Masuk SnapDesk](docs/ssan/masuk-021.png) | ![Penampil SnapDesk](docs/ssan/penampil-021.png) |
 
 <br />
 

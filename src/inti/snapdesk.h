@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define SNAPDESK_VERSI "0.2.0"
+#define SNAPDESK_VERSI "0.2.1"
 #define SNAPDESK_PORTO_BAWAAN 7455
 #define SNAPDESK_NAMA "SnapDesk"
 
@@ -66,6 +66,7 @@ void sd_buat_token(char *keluar, size_t ukuran);
 int sd_banding_aman(const char *a, const char *b);
 int sd_kode_masih_berlaku(const SdPengaturan *p);
 void sd_putar_rahasia(SdPengaturan *p);
+void sd_putar_kode_akses(SdPengaturan *p);
 void sd_dpi_siapkan(void);
 void sd_crash_pasang(void);
 int sd_instance_ambil(void);
