@@ -1,5 +1,9 @@
 # Catatan rilis SnapDesk
 
+## 0.2.2 (2026-12-25)
+
+- GIF demo direkam ulang lewat penampil penuh 960×600 (~48 bingkai): ketik jarak jauh, laci, layar virtual, seret mouse, Kalkulator
+
 ## 0.2.1 (2026-12-25)
 
 - Logo dan ikon baru bergaya 3D ramah, plus diagram hero yang lebih rapi

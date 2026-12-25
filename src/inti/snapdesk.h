@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define SNAPDESK_VERSI "0.2.1"
+#define SNAPDESK_VERSI "0.2.2"
 #define SNAPDESK_PORTO_BAWAAN 7455
 #define SNAPDESK_NAMA "SnapDesk"
 

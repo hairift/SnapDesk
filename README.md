@@ -44,7 +44,7 @@ Pada layar diam, pengukuran terbaru mencatat 0.97 bingkai video/detik karena DXG
 ## Demo
 
 <div align="center">
-<img src="docs/aset/demo-gerak.gif" width="720" alt="Demo SnapDesk: mengetik catatan di desktop dan melihatnya di penampil" />
+<img src="docs/aset/demo-gerak.gif" width="960" alt="Demo SnapDesk: mengetik dari penampil, laci papan klip & berkas, ganti layar virtual, dan kendali mouse jarak jauh" />
 </div>
 
 <br />
