@@ -15,7 +15,7 @@ copy /Y "%SUMBER%\snapdesk.exe" "%TUJUAN%\snapdesk.exe" >nul
 if exist "%SUMBER%\snapdesk.ico" copy /Y "%SUMBER%\snapdesk.ico" "%TUJUAN%\snapdesk.ico" >nul
 xcopy /E /I /Y "%SUMBER%\web" "%TUJUAN%\web" >nul
 
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%MENU%\SnapDesk.lnk'); $s.TargetPath='%TUJUAN%\snapdesk.exe'; $s.WorkingDirectory='%TUJUAN%'; $s.Save()"
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%MENU%\SnapDesk.lnk'); $s.TargetPath='%TUJUAN%\snapdesk.exe'; $s.WorkingDirectory='%TUJUAN%'; $s.IconLocation='%TUJUAN%\snapdesk.exe,0'; $s.Save()"
 echo Terpasang di %TUJUAN%
 echo Pintasan ada di menu Mulai.
 echo Autostart tetap mati sampai Anda nyalakan dari panel atau: snapdesk autostart nyala

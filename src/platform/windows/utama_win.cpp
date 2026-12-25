@@ -11,6 +11,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void siapkan_konsol_cli(void)
+{
+    HANDLE keluar = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD jenis = keluar && keluar != INVALID_HANDLE_VALUE ? GetFileType(keluar) : FILE_TYPE_UNKNOWN;
+    if (jenis == FILE_TYPE_PIPE || jenis == FILE_TYPE_DISK) return;
+    if (jenis == FILE_TYPE_CHAR) return;
+    if (!AttachConsole(ATTACH_PARENT_PROCESS)) return;
+    freopen("CONOUT$", "w", stdout);
+    freopen("CONOUT$", "w", stderr);
+    freopen("CONIN$", "r", stdin);
+}
+
 static void cetak_bantuan(void)
 {
     puts("SnapDesk " SNAPDESK_VERSI);
@@ -161,6 +173,7 @@ int main(int argc, char **argv)
     int cli;
 
     if (argc >= 2) {
+        siapkan_konsol_cli();
         cli = mode_cli(argc, argv);
         if (cli >= 0) return cli;
     }

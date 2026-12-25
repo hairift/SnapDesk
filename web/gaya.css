@@ -2,7 +2,8 @@
   --putih: #ffffff;
   --tinta: #1c2430;
   --redam: #5c5c5c;
-  --tembaga: #c4652d;
+  --tembaga: #a34e22;
+  --tembaga-merek: #c4652d;
   --garis: #e6e6e6;
   --bahaya: #8f2d2d;
   --zinc-950: #09090b;
@@ -68,6 +69,7 @@ button:disabled, input:disabled {
 .merek img {
   width: 64px;
   height: 64px;
+  border-radius: 16px;
 }
 
 .merek h1 {
@@ -212,7 +214,7 @@ input[type="text"], input[type="password"], input[type="file"], select {
   font-size: 13px;
 }
 
-.bilah img { width: 22px; height: 22px; }
+.bilah img { width: 22px; height: 22px; border-radius: 6px; }
 
 .bilah button, .bilah select {
   min-height: 44px;

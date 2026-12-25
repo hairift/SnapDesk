@@ -36,7 +36,13 @@ $sumberCpp = @(
 ) | ForEach-Object { Join-Path $akar $_ }
 
 $exe = Join-Path $keluar "snapdesk.exe"
-$perintah = "`"$vcvars`" && cl /nologo /utf-8 /W3 /O2 /EHsc /D_CRT_SECURE_NO_WARNINGS /I`"$akar\src`" /I`"$akar\pihak_ketiga\qrcodegen`" /Fe:`"$exe`" $($sumberC -join ' ') $($sumberCpp -join ' ') /link user32.lib gdi32.lib ws2_32.lib ole32.lib windowscodecs.lib bcrypt.lib shell32.lib iphlpapi.lib oleaut32.lib uuid.lib winmm.lib d3d11.lib dxgi.lib mfplat.lib mf.lib mfuuid.lib wmcodecdspuuid.lib strmiids.lib advapi32.lib"
+$res = Join-Path $keluar "snapdesk.res"
+$rc = Join-Path $akar "src\platform\windows\snapdesk.rc"
+$perintahRc = "`"$vcvars`" && rc /nologo /fo `"$res`" /I`"$akar\src\platform\windows`" `"$rc`""
+cmd /c $perintahRc
+if ($LASTEXITCODE -ne 0) { throw "Kompilasi ikon gagal." }
+
+$perintah = "`"$vcvars`" && cl /nologo /utf-8 /W3 /O2 /EHsc /D_CRT_SECURE_NO_WARNINGS /I`"$akar\src`" /I`"$akar\pihak_ketiga\qrcodegen`" /Fe:`"$exe`" $($sumberC -join ' ') $($sumberCpp -join ' ') `"$res`" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup user32.lib gdi32.lib ws2_32.lib ole32.lib windowscodecs.lib bcrypt.lib shell32.lib iphlpapi.lib oleaut32.lib uuid.lib winmm.lib d3d11.lib dxgi.lib mfplat.lib mf.lib mfuuid.lib wmcodecdspuuid.lib strmiids.lib advapi32.lib"
 cmd /c $perintah
 if ($LASTEXITCODE -ne 0) { throw "Kompilasi gagal." }
 

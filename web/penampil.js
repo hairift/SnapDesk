@@ -227,7 +227,9 @@ async function muatStatus() {
   (data.layar || []).forEach((layar) => {
     const opsi = document.createElement("option");
     opsi.value = String(layar.indeks);
-    opsi.textContent = `${layar.nama} (${layar.lebar}x${layar.tinggi})`;
+    const nama = String(layar.nama || "").replace(/^\\\\\.\\/, "").replace(/\\/g, "");
+    const label = /^DISPLAY\d+$/i.test(nama) ? `Layar ${nama.replace(/\D/g, "")}` : (nama || `Layar ${layar.indeks + 1}`);
+    opsi.textContent = `${label} (${layar.lebar}x${layar.tinggi})`;
     pilihLayar.appendChild(opsi);
   });
 }

@@ -4,13 +4,14 @@ Reading this as: alat remote desktop untuk mahasiswa dan pengguna rumahan. Login
 
 ## Identitas
 
-SnapDesk adalah meja kerja yang bisa dibuka dari jauh. Logo memakai monitor di atas garis meja, dengan iris rana kamera tembaga di layar. Maskot Meja adalah monitor yang duduk di bangku kayu.
+SnapDesk adalah meja kerja yang bisa dibuka dari jauh. Ikon aplikasi memakai kotak tembaga membulat, monitor putih, dan cincin rana tembaga di layar gelap. Maskot Meja adalah monitor yang duduk di bangku kayu.
 
 ## Palet
 
 - Putih `#FFFFFF` untuk halaman masuk dan panel host
 - Tinta `#1C2430` untuk teks di halaman masuk
-- Tembaga `#C4652D` sebagai aksen halaman masuk
+- Tembaga merek `#C4652D` untuk ikon
+- Tembaga teks `#A34E22` untuk tombol dan kode, supaya kontras di atas putih lolos WCAG AA
 - Zinc `#09090B` / `#18181B` untuk penampil
 - Merah `#DC2626` sebagai aksen penampil
 
@@ -29,7 +30,7 @@ Alasan: halaman masuk tetap putih sesuai permintaan awal. Penampil memakai zinc 
 
 ## Motif
 
-Iris rana tembaga di logo, favicon, dan tombol utama.
+Monitor putih di kotak tembaga, dengan cincin rana di layar. Motif yang sama dipakai di favicon, jendela host, dan ikon baki.
 
 ## Alasan keputusan
 

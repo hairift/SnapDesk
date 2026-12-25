@@ -14,7 +14,7 @@ Hasil bangun ada di `keluaran\snapdesk.exe` bersama folder `web`. Paket portable
 
 ## Jalankan
 
-Buka `keluaran\snapdesk.exe`. Panel menampilkan QR, alamat LAN, dan kode akses.
+Buka `keluaran\snapdesk.exe`. Panel jendela muncul tanpa terminal, lengkap dengan ikon, QR, alamat LAN, dan kode akses. Perintah CLI seperti `status` tetap mencetak teks di jendela perintah yang sudah terbuka.
 
 Izinkan firewall Windows jika diminta, hanya untuk jaringan privat.
 

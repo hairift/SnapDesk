@@ -46,7 +46,16 @@ static BOOL CALLBACK kumpul_monitor(HMONITOR mon, HDC hdc, LPRECT rc, LPARAM lp)
     g_daftar[g_jumlah].indeks = g_jumlah;
     g_daftar[g_jumlah].lebar = info.rcMonitor.right - info.rcMonitor.left;
     g_daftar[g_jumlah].tinggi = info.rcMonitor.bottom - info.rcMonitor.top;
-    strncpy(g_daftar[g_jumlah].nama, info.szDevice, sizeof(g_daftar[g_jumlah].nama) - 1);
+    {
+        const char *mentah = info.szDevice;
+        if (strncmp(mentah, "\\\\.\\DISPLAY", 11) == 0) {
+            snprintf(g_daftar[g_jumlah].nama, sizeof(g_daftar[g_jumlah].nama), "Layar %s", mentah + 11);
+        } else {
+            while (*mentah == '\\') mentah++;
+            strncpy(g_daftar[g_jumlah].nama, mentah, sizeof(g_daftar[g_jumlah].nama) - 1);
+            g_daftar[g_jumlah].nama[sizeof(g_daftar[g_jumlah].nama) - 1] = 0;
+        }
+    }
     g_jumlah++;
     return TRUE;
 }

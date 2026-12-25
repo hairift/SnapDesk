@@ -1,5 +1,12 @@
 # Catatan rilis SnapDesk
 
+## 0.1.7 (2026-12-25)
+
+- Ikon aplikasi baru, tertanam di `snapdesk.exe`, tampil di jendela dan baki
+- Panel QR host dirapikan: logo, kartu QR, salin tautan, dan salin kode
+- Membuka panel tidak lagi memunculkan jendela terminal
+- Nama layar di penampil memakai `Layar 1`, tanpa awalan `\\.\`
+
 ## 0.1.6 (2026-12-25)
 
 - CI untuk Windows, Linux, dan macOS
