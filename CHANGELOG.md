@@ -1,5 +1,12 @@
 # Catatan rilis SnapDesk
 
+## 0.2.0 (2026-12-25)
+
+- WebRTC LAN untuk video H.264, dengan cadangan WebSocket
+- Layar virtual 1280x720 yang bisa dipilih di penampil
+- Paket rilis Windows diuji ulang dari zip
+- Cuplikan bergerak diperbarui
+
 ## 0.1.7 (2026-12-25)
 
 - Ikon aplikasi baru, tertanam di `snapdesk.exe`, tampil di jendela dan baki

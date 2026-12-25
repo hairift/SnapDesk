@@ -59,9 +59,9 @@ Pada layar diam, pengukuran terbaru mencatat 0.97 bingkai video/detik karena DXG
 | Host Windows yang diuji di repo ini | Ya | Ya | Ya | Ya |
 | Kontrol dari HP | Ya | Ya | Ya | Ya |
 | Papan klip dan berkas | Ya | Ya | Ya | Terbatas |
-| H.264 prototipe | Ya | Tidak | Ya | Tidak |
-| WebRTC | Belum | Tidak | Ya | Tidak |
-| Tampilan virtual | Belum | Terbatas | Windows | Tidak |
+| H.264 | Ya | Tidak | Ya | Tidak |
+| WebRTC LAN | Ya | Tidak | Ya | Tidak |
+| Tampilan virtual | Ya | Terbatas | Windows | Tidak |
 
 Kolom produk lain mengikuti dokumentasi publik masing-masing, tanpa angka kinerja.
 
@@ -70,7 +70,7 @@ Kolom produk lain mengikuti dokumentasi publik masing-masing, tanpa angka kinerj
 ## Di balik layar
 
 - **Inti C**: pengaturan, SHA-1 untuk jabat tangan WebSocket, JSON kecil, QR.
-- **Windows C++**: panel Win32, peladen sesi, masukan, papan klip, berkas, H.264 Media Foundation.
+- **Windows C++**: panel Win32, peladen sesi, masukan, papan klip, berkas, H.264 Media Foundation, WebRTC LAN.
 - **Windows C**: tangkap DXGI/GDI, JPEG WIC, suara WASAPI.
 - **macOS Swift**: ada di repo, belum diuji di Mac.
 - **Linux C**: X11 dan XTest, Wayland belum ada, belum diuji di Linux.
@@ -94,7 +94,9 @@ Port bawaan: `7455`.
 - Mode LAN memakai HTTP. Pakai hanya di jaringan tepercaya atau VPN.
 - Linux masih X11. Wayland belum ada.
 - macOS belum diuji di hardware.
-- Ctrl+Alt+Del tingkat SYSTEM, tampilan virtual, dan buka kunci layar belum ada.
+- Ctrl+Alt+Del tingkat SYSTEM dan buka kunci layar belum ada.
+- Tampilan virtual SnapDesk adalah layar perangkat lunak 1280x720 yang menampilkan meja host. Itu bukan monitor tambahan di Windows.
+- WebRTC dipakai di jaringan lokal. Jika sambungan WebRTC gagal, penampil kembali ke WebSocket.
 
 ## Keamanan
 

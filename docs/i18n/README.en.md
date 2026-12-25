@@ -30,8 +30,9 @@ The older JPEG figure of 23.49 frames/second came from a measurement before DXGI
 - LAN mode uses HTTP. Use it only on a trusted network or VPN.
 - Linux is still X11. Wayland is not implemented.
 - macOS has not been tested on hardware.
-- SYSTEM-level Ctrl+Alt+Del, virtual display, and remote unlock are not present.
-- WebRTC is not present.
+- SYSTEM-level Ctrl+Alt+Del and remote unlock are not present.
+- The virtual display is a software 1280x720 view of the host desk. It is not an extra Windows monitor.
+- WebRTC is used on the local network. If WebRTC fails, the viewer falls back to WebSocket.
 
 ## Security
 

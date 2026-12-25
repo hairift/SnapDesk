@@ -21,6 +21,10 @@ int sd_jpeg_dari_bgra(const unsigned char *bgra, int lebar, int tinggi, int lang
                       int kualitas, unsigned char **jpeg, size_t *ukuran_jpeg);
 void sd_batas_tangkap(int *kiri, int *atas, int *lebar, int *tinggi);
 int sd_ukur_tangkap(char *laporan, size_t ukuran);
+int sd_virtual_tambah(int lebar, int tinggi);
+int sd_virtual_hapus(void);
+int sd_virtual_aktif(void);
+int sd_virtual_indeks(void);
 
 #ifdef __cplusplus
 }

@@ -29,7 +29,12 @@ int sd_json_teks(const char *json, const char *kunci, char *keluar, int ukuran)
     if (!p || *p != '"') return -1;
     p++;
     while (*p && *p != '"' && i < ukuran - 1) {
-        if (*p == '\\' && p[1]) p++;
+        if (*p == '\\' && p[1]) {
+            p++;
+            if (*p == 'n') { keluar[i++] = '\n'; p++; continue; }
+            if (*p == 'r') { keluar[i++] = '\r'; p++; continue; }
+            if (*p == 't') { keluar[i++] = '\t'; p++; continue; }
+        }
         keluar[i++] = *p++;
     }
     keluar[i] = 0;

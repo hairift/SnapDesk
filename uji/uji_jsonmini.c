@@ -33,6 +33,7 @@ int main(void)
     harap(sd_json_angka("bukan json", "x", &angka) != 0, "angka hilang");
     harap(sd_json_bool("{\"nyala\":true}", "nyala", &bendera) == 0 && bendera == 1, "bool sah");
     harap(sd_json_teks("{\"kode\":\"A\\nB\"}", "kode", teks, sizeof(teks)) == 0, "escape tidak crash");
+    harap(teks[1] == '\n', "escape baris baru");
 
     if (gagal) {
         printf("jsonmini gagal %d\n", gagal);

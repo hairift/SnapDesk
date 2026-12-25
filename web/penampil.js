@@ -28,6 +28,10 @@ let waktuPing = 0;
 let latensiMs = 0;
 let fpsTerakhir = 0;
 let toastJam = 0;
+let pcWebrtc = null;
+let webrtcAktif = false;
+const videoWebrtc = document.getElementById("video-webrtc");
+const statusWebrtc = document.getElementById("status-webrtc");
 
 function tampilToast(pesan) {
   toastEl.hidden = false;
@@ -234,6 +238,65 @@ async function muatStatus() {
   });
 }
 
+function gambarWebrtc() {
+  if (!pcWebrtc) return;
+  if (videoWebrtc.videoWidth) {
+    if (kanvas.width !== videoWebrtc.videoWidth || kanvas.height !== videoWebrtc.videoHeight) {
+      kanvas.width = videoWebrtc.videoWidth;
+      kanvas.height = videoWebrtc.videoHeight;
+    }
+    konteks.drawImage(videoWebrtc, 0, 0, kanvas.width, kanvas.height);
+    webrtcAktif = true;
+    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: tersambung";
+    selesaiGambar(kanvas.width, kanvas.height);
+  }
+  if (pcWebrtc) requestAnimationFrame(gambarWebrtc);
+}
+
+async function mulaiWebrtc() {
+  if (!window.RTCPeerConnection || !soket || soket.readyState !== 1) return;
+  try {
+    if (pcWebrtc) pcWebrtc.close();
+    webrtcAktif = false;
+    pcWebrtc = new RTCPeerConnection({ iceServers: [] });
+    pcWebrtc.addTransceiver("video", { direction: "recvonly" });
+    pcWebrtc.ontrack = (acara) => {
+      videoWebrtc.srcObject = acara.streams[0] || new MediaStream([acara.track]);
+      videoWebrtc.play().catch(() => {});
+      if (statusWebrtc) statusWebrtc.textContent = "WebRTC: trek diterima";
+      gambarWebrtc();
+    };
+    pcWebrtc.onicecandidate = (acara) => {
+      if (acara.candidate) kirim({ jenis: "webrtc-ice", kandidat: acara.candidate.candidate });
+    };
+    pcWebrtc.onconnectionstatechange = () => {
+      if (!pcWebrtc) return;
+      if (pcWebrtc.connectionState === "failed" || pcWebrtc.connectionState === "disconnected") {
+        webrtcAktif = false;
+        if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+      }
+    };
+    const tawar = await pcWebrtc.createOffer();
+    await pcWebrtc.setLocalDescription(tawar);
+    kirim({ jenis: "webrtc-tawar", sdp: tawar.sdp });
+    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: menyambung";
+  } catch (galat) {
+    webrtcAktif = false;
+    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+  }
+}
+
+async function terimaJawabanWebrtc(teksJson) {
+  try {
+    const data = JSON.parse(teksJson);
+    if (!pcWebrtc || !data.sdp) return;
+    await pcWebrtc.setRemoteDescription({ type: "answer", sdp: data.sdp });
+  } catch (galat) {
+    webrtcAktif = false;
+    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+  }
+}
+
 function sambung() {
   const protokol = location.protocol === "https:" ? "wss" : "ws";
   soket = new WebSocket(`${protokol}://${location.host}/ws`);
@@ -244,13 +307,20 @@ function sambung() {
     jedaSambung = 800;
     kirim({ jenis: "mode", nilai: modeGambar });
     kirim({ jenis: "kodek", nilai: window.VideoDecoder ? "h264" : "jpeg" });
+    mulaiWebrtc();
     waktuPing = Date.now();
     kirim({ jenis: "ping", t: waktuPing });
     tampilToast(teks("tersambung"));
   };
   soket.onmessage = (acara) => {
-    if (acara.data instanceof ArrayBuffer) tampilkanPaket(acara.data);
-    else if (typeof acara.data === "string" && acara.data.indexOf("ping") !== -1) {
+    if (acara.data instanceof ArrayBuffer) {
+      if (!webrtcAktif) tampilkanPaket(acara.data);
+    } else if (typeof acara.data === "string" && acara.data.indexOf("webrtc-jawab") !== -1) {
+      terimaJawabanWebrtc(acara.data);
+    } else if (typeof acara.data === "string" && acara.data.indexOf("webrtc-galat") !== -1) {
+      webrtcAktif = false;
+      if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+    } else if (typeof acara.data === "string" && acara.data.indexOf("ping") !== -1) {
       latensiMs = Math.max(1, Date.now() - waktuPing);
     }
   };
@@ -329,6 +399,13 @@ document.getElementById("tombol-tema").addEventListener("click", () => {
   document.body.classList.toggle("tema-terang");
 });
 document.getElementById("tombol-cad").addEventListener("click", () => kirim({ jenis: "cad" }));
+document.getElementById("tombol-virtual").addEventListener("click", async () => {
+  const jawab = await fetch("/api/status");
+  const data = await jawab.json();
+  if (data.virtual) kirim({ jenis: "virtual", nilai: "hapus" });
+  else kirim({ jenis: "virtual", nilai: "tambah", lebar: 1280, tinggi: 720 });
+  setTimeout(() => { muatStatus().catch(() => {}); }, 300);
+});
 document.getElementById("tombol-atur").addEventListener("click", () => {
   const laci = document.getElementById("laci-atur");
   const buka = !laci.classList.contains("buka");
@@ -445,7 +522,7 @@ document.addEventListener("keydown", (acara) => {
 });
 
 setInterval(() => {
-  if (bingkaiTerakhir && Date.now() - bingkaiTerakhir > 4000) {
+  if (!bingkaiTerakhir && Date.now() - (window.mulaiMuat || Date.now()) > 4000) {
     statusKosong.hidden = false;
   }
 }, 2000);
@@ -464,6 +541,7 @@ setInterval(() => {
   }
 }, 1000);
 
+window.mulaiMuat = Date.now();
 muatStatus().then(sambung).catch(() => {
   statusMuat.hidden = true;
   statusGalat.hidden = false;

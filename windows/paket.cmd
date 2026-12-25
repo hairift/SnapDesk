@@ -14,7 +14,8 @@ if exist "%PAKET%" rmdir /S /Q "%PAKET%"
 mkdir "%PAKET%"
 copy /Y "%KELUAR%\snapdesk.exe" "%PAKET%\snapdesk.exe" >nul
 if exist "%KELUAR%\snapdesk.ico" copy /Y "%KELUAR%\snapdesk.ico" "%PAKET%\snapdesk.ico" >nul
-xcopy /E /I /Y "%KELUAR%\web" "%PAKET%\web" >nul
+if exist "%PAKET%\web" rmdir /S /Q "%PAKET%\web"
+xcopy /E /I /Y "%AKAR%\web" "%PAKET%\web" >nul
 copy /Y "%AKAR%\LICENSE" "%PAKET%\LICENSE" >nul
 copy /Y "%~dp0MULAI.txt" "%PAKET%\MULAI.txt" >nul
 

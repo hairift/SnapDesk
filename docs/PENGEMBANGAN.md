@@ -60,4 +60,4 @@ Host macOS belum diuji di Mac.
 
 ## Topik repo
 
-Pakai hanya topik yang sesuai isi repo, misalnya `remote-desktop` dan `agpl-3.0`. Jangan pasang topik `webrtc` sebelum WebRTC benar-benar ada.
+Pakai hanya topik yang sesuai isi repo, misalnya `remote-desktop`, `webrtc`, dan `agpl-3.0`.

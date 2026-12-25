@@ -35,6 +35,7 @@ static void cetak_bantuan(void)
     puts("  snapdesk ukur-tangkap    bandingkan GDI dan DXGI");
     puts("  snapdesk ukur-h264       uji encoder H.264");
     puts("  snapdesk layar           daftar monitor");
+    puts("  snapdesk virtual tambah|hapus|status");
     puts("  snapdesk autostart nyala|mati|status");
     puts("  snapdesk bantuan         tampilkan teks ini");
 }
@@ -122,6 +123,22 @@ static int mode_cli(int argc, char **argv)
         fprintf(f, "kode=0x00000000 alamat=uji\n");
         fclose(f);
         puts(jalur);
+        return 0;
+    }
+    if (argc >= 2 && strcmp(argv[1], "virtual") == 0) {
+        sd_dpi_siapkan();
+        sd_tangkap_siapkan();
+        if (argc >= 3 && strcmp(argv[2], "tambah") == 0) {
+            sd_virtual_tambah(1280, 720);
+            puts("Layar virtual 1280x720 ditambahkan.");
+            return 0;
+        }
+        if (argc >= 3 && strcmp(argv[2], "hapus") == 0) {
+            sd_virtual_hapus();
+            puts("Layar virtual dihapus.");
+            return 0;
+        }
+        printf("Layar virtual: %s\n", sd_virtual_aktif() ? "aktif" : "mati");
         return 0;
     }
     if (argc >= 2 && strcmp(argv[1], "layar") == 0) {

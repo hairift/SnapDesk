@@ -42,5 +42,6 @@
   "kualitasLemah": "Weak",
   "hostMati": "The host is not responding. Trying again.",
   "jaringanPutus": "The network dropped. Trying again.",
+  "layarVirtual": "Virtual display",
   "cobaLagiDalam": "Trying again in"
 }

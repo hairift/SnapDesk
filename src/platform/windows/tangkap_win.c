@@ -25,6 +25,13 @@ static int g_berubah = 1;
 static int g_metode = 0;
 static int g_dxgi_dicoba = 0;
 static int g_ada_isi = 0;
+static int g_virtual_aktif = 0;
+static int g_virtual_lebar = 1280;
+static int g_virtual_tinggi = 720;
+static int g_fisik_jumlah = 0;
+static unsigned char *g_skala = NULL;
+static int g_skala_kapasitas = 0;
+static void muat_virtual(void);
 
 int sd_dxgi_siapkan(int kiri, int atas, int lebar, int tinggi);
 void sd_dxgi_tutup(void);
@@ -76,6 +83,7 @@ int sd_daftar_layar(SdLayar *daftar, int maks)
     g_daftar = daftar;
     g_jumlah = 0;
     g_maks = maks;
+    muat_virtual();
     EnumDisplayMonitors(NULL, NULL, kumpul_monitor, 0);
     if (g_jumlah == 0) {
         daftar[0].indeks = 0;
@@ -84,7 +92,81 @@ int sd_daftar_layar(SdLayar *daftar, int maks)
         strcpy(daftar[0].nama, "Utama");
         g_jumlah = 1;
     }
+    g_fisik_jumlah = g_jumlah;
+    if (g_virtual_aktif && g_jumlah < maks) {
+        daftar[g_jumlah].indeks = g_jumlah;
+        daftar[g_jumlah].lebar = g_virtual_lebar;
+        daftar[g_jumlah].tinggi = g_virtual_tinggi;
+        strcpy(daftar[g_jumlah].nama, "Layar virtual");
+        g_jumlah++;
+    }
     return g_jumlah;
+}
+
+static void jalur_virtual(char *keluar, size_t ukuran)
+{
+    char folder[512];
+    sd_jalur_data(folder, sizeof(folder));
+    snprintf(keluar, ukuran, "%s\\virtual.txt", folder);
+}
+
+static void simpan_virtual(void)
+{
+    char jalur[560];
+    FILE *f;
+    jalur_virtual(jalur, sizeof(jalur));
+    f = fopen(jalur, "w");
+    if (!f) return;
+    fprintf(f, "aktif=%d\nlebar=%d\ntinggi=%d\n", g_virtual_aktif, g_virtual_lebar, g_virtual_tinggi);
+    fclose(f);
+}
+
+static void muat_virtual(void)
+{
+    char jalur[560];
+    char baris[64];
+    FILE *f;
+    jalur_virtual(jalur, sizeof(jalur));
+    f = fopen(jalur, "r");
+    if (!f) return;
+    while (fgets(baris, sizeof(baris), f)) {
+        if (strncmp(baris, "aktif=", 6) == 0) g_virtual_aktif = atoi(baris + 6);
+        if (strncmp(baris, "lebar=", 6) == 0) g_virtual_lebar = atoi(baris + 6);
+        if (strncmp(baris, "tinggi=", 7) == 0) g_virtual_tinggi = atoi(baris + 7);
+    }
+    fclose(f);
+}
+
+int sd_virtual_tambah(int lebar, int tinggi)
+{
+    if (lebar < 640) lebar = 640;
+    if (tinggi < 360) tinggi = 360;
+    if (lebar > 3840) lebar = 3840;
+    if (tinggi > 2160) tinggi = 2160;
+    g_virtual_lebar = lebar;
+    g_virtual_tinggi = tinggi;
+    g_virtual_aktif = 1;
+    simpan_virtual();
+    return 0;
+}
+
+int sd_virtual_hapus(void)
+{
+    g_virtual_aktif = 0;
+    simpan_virtual();
+    if (g_fisik_jumlah > 0 && g_indeks >= g_fisik_jumlah) sd_pilih_layar(0);
+    return 0;
+}
+
+int sd_virtual_aktif(void)
+{
+    muat_virtual();
+    return g_virtual_aktif;
+}
+
+int sd_virtual_indeks(void)
+{
+    return g_virtual_aktif ? g_fisik_jumlah : -1;
 }
 
 int sd_pilih_layar(int indeks)
@@ -97,6 +179,13 @@ int sd_pilih_layar(int indeks)
     g_dxgi_dicoba = 0;
     g_cari = 0;
     g_ketemu = NULL;
+    if (g_virtual_aktif && indeks == g_fisik_jumlah) {
+        g_kiri = 0;
+        g_atas = 0;
+        g_lebar = GetSystemMetrics(SM_CXSCREEN);
+        g_tinggi = GetSystemMetrics(SM_CYSCREEN);
+        return 0;
+    }
     EnumDisplayMonitors(NULL, NULL, cari_monitor, 0);
     if (g_ketemu) {
         info.cbSize = sizeof(info);
@@ -134,6 +223,9 @@ void sd_tangkap_tutup(void)
     if (g_wic) { g_wic->lpVtbl->Release(g_wic); g_wic = NULL; }
     free(g_buf);
     g_buf = NULL;
+    free(g_skala);
+    g_skala = NULL;
+    g_skala_kapasitas = 0;
     g_siap = 0;
     g_dxgi_dicoba = 0;
 }
@@ -163,6 +255,10 @@ int sd_kursor_baca(int *x, int *y, int *tampil)
     if (!GetCursorInfo(&kursor)) return -1;
     if (x) *x = kursor.ptScreenPos.x - g_kiri;
     if (y) *y = kursor.ptScreenPos.y - g_atas;
+    if (g_virtual_aktif && g_indeks == g_fisik_jumlah && g_lebar > 0 && g_tinggi > 0) {
+        if (x) *x = (*x) * g_virtual_lebar / g_lebar;
+        if (y) *y = (*y) * g_virtual_tinggi / g_tinggi;
+    }
     if (tampil) *tampil = (kursor.flags & CURSOR_SHOWING) ? 1 : 0;
     return 0;
 }
@@ -246,6 +342,24 @@ int sd_tangkap_bgra(unsigned char **piksel, int *lebar, int *tinggi, int *langka
         }
     } else if (tangkap_gdi() != 0) {
         return -1;
+    }
+
+    if (g_virtual_aktif && g_indeks == g_fisik_jumlah) {
+        int perlu_skala = g_virtual_lebar * g_virtual_tinggi * 4;
+        if (perlu_skala > g_skala_kapasitas) {
+            unsigned char *baru = (unsigned char *)realloc(g_skala, (size_t)perlu_skala);
+            if (!baru) return -1;
+            g_skala = baru;
+            g_skala_kapasitas = perlu_skala;
+        }
+        if (sd_skala_bgra(g_buf, g_lebar, g_tinggi, g_lebar * 4, g_skala, g_virtual_lebar, g_virtual_tinggi) != 0) {
+            return -1;
+        }
+        *piksel = g_skala;
+        *lebar = g_virtual_lebar;
+        *tinggi = g_virtual_tinggi;
+        *langkah = g_virtual_lebar * 4;
+        return 0;
     }
 
     *piksel = g_buf;

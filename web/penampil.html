@@ -12,6 +12,7 @@
   <div class="penampil">
     <main class="panggung" id="panggung">
       <canvas id="kanvas" width="1280" height="720"></canvas>
+      <video id="video-webrtc" autoplay playsinline muted hidden></video>
       <div class="status-muat" id="status-muat" data-i18n="memuat">Menghubungkan ke meja...</div>
       <div class="status-galat" id="status-galat" hidden></div>
       <div class="status-kosong" id="status-kosong" hidden data-i18n="kosong">Belum ada bingkai. Pastikan host SnapDesk sedang berjalan.</div>
@@ -77,6 +78,8 @@
     <h2 data-i18n="pengaturan">Pengaturan</h2>
     <button class="tombol" type="button" id="tombol-tema" data-i18n="tema">Tema</button>
     <button class="tombol" type="button" id="tombol-cad" data-i18n="tugas">Pengelola tugas</button>
+    <button class="tombol" type="button" id="tombol-virtual" data-i18n="layarVirtual">Layar virtual</button>
+    <p class="bantuan" id="status-webrtc">WebRTC: menunggu</p>
     <label for="bahasa" data-i18n="labelBahasa">Bahasa</label>
     <select id="bahasa"></select>
   </aside>

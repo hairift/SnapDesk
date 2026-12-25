@@ -9,6 +9,7 @@
 #include "../../masukan/masukan.h"
 #include "../../sesi/papan.h"
 #include "../../sesi/berkas.h"
+#include "../../jaringan/webrtc.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
@@ -31,6 +32,10 @@ static CRITICAL_SECTION g_kunci;
 static char g_folder_web[MAX_PATH];
 static volatile LONG g_koneksi = 0;
 static int g_minta_h264 = 0;
+static int g_minta_webrtc = 0;
+static int g_h264_lebar = 0;
+static int g_h264_tinggi = 0;
+static SOCKET g_ws_aktif = INVALID_SOCKET;
 static int g_skala_persen = 100;
 static int g_kualitas_jalan = 74;
 static int g_kirim_lambat = 0;
@@ -398,6 +403,8 @@ static int ws_terima(SOCKET s, unsigned char *keluar, int maks, int *opcode)
     return n;
 }
 
+static void proses_webrtc(SOCKET s, const char *json);
+
 static void proses_pesan(const char *json)
 {
     char jenis[32] = {0};
@@ -457,6 +464,14 @@ static void proses_pesan(const char *json)
         double nyala = 1;
         sd_json_angka(json, "nyala", &nyala);
         g_atur->audio_aktif = (int)nyala;
+    } else if (strcmp(jenis, "virtual") == 0) {
+        char nilai[16] = {0};
+        double lebar = 1280, tinggi = 720;
+        sd_json_teks(json, "nilai", nilai, sizeof(nilai));
+        sd_json_angka(json, "lebar", &lebar);
+        sd_json_angka(json, "tinggi", &tinggi);
+        if (strcmp(nilai, "tambah") == 0) sd_virtual_tambah((int)lebar, (int)tinggi);
+        else if (strcmp(nilai, "hapus") == 0) sd_virtual_hapus();
     } else if (strcmp(jenis, "cad") == 0) {
         /* Ctrl+Alt+Del tidak bisa disuntik dari sesi pengguna biasa. Kirim Ctrl+Shift+Esc. */
         sd_tombol_papan("ControlLeft", 1);
@@ -508,6 +523,10 @@ static void layani_ws(SOCKET s)
         DWORD sekarang = GetTickCount();
         int jeda = 1000 / (g_atur->fps_target > 0 ? g_atur->fps_target : 12);
 
+        {
+            int i;
+            for (i = 0; i < 8; i++) sd_webrtc_layani();
+        }
         n = ws_terima(s, pesan, sizeof(pesan) - 1, &opcode);
         if (n >= 0) {
             if (opcode == 8) break;
@@ -515,6 +534,8 @@ static void layani_ws(SOCKET s)
                 pesan[n] = 0;
                 if (strstr((char *)pesan, "\"ping\"")) {
                     ws_kirim(s, 1, pesan, n);
+                } else if (strstr((char *)pesan, "webrtc-")) {
+                    proses_webrtc(s, (char *)pesan);
                 } else {
                     proses_pesan((char *)pesan);
                 }
@@ -553,8 +574,10 @@ static void layani_ws(SOCKET s)
                         langkah_kirim = lebar_kirim * 4;
                     }
                 }
-                if (g_minta_h264 && !sd_h264_siap()) {
+                if (g_minta_h264 && (!sd_h264_siap() || g_h264_lebar != lebar_kirim || g_h264_tinggi != tinggi_kirim)) {
                     sd_h264_siapkan(lebar_kirim, tinggi_kirim, g_atur->fps_target, 3500000);
+                    g_h264_lebar = lebar_kirim;
+                    g_h264_tinggi = tinggi_kirim;
                 }
                 mulai_kirim = GetTickCount();
                 if (sd_tangkap_berubah() || g_video_terkirim_sesi == 0) {
@@ -565,23 +588,33 @@ static void layani_ws(SOCKET s)
                         int kunci = 0;
                         int rh = sd_h264_dari_bgra(sumber, lebar_kirim, tinggi_kirim, langkah_kirim, &h264, &ukuran_h264, &kunci);
                         if (rh == 0 && h264) {
-                            paket = (unsigned char *)malloc(ukuran_h264 + 8);
-                            if (paket) {
-                                paket[0] = 4;
-                                paket[1] = (unsigned char)kunci;
-                                paket[2] = (unsigned char)(lebar_kirim >> 8);
-                                paket[3] = (unsigned char)lebar_kirim;
-                                paket[4] = (unsigned char)(tinggi_kirim >> 8);
-                                paket[5] = (unsigned char)tinggi_kirim;
-                                memcpy(paket + 6, h264, ukuran_h264);
-                                ws_kirim(s, 2, paket, (int)ukuran_h264 + 6);
-                                g_status->bingkai_terkirim++;
+                            if (g_minta_webrtc && sd_webrtc_siap_kirim()) {
+                                sd_webrtc_kirim_h264(h264, (int)ukuran_h264, kunci);
                                 g_status->byte_terkirim += ukuran_h264;
-                                g_video_terkirim_sesi++;
-                                free(paket);
+                                g_video_terkirim_sesi = 1;
                                 terkirim_h264 = 1;
+                                free(h264);
+                                h264 = NULL;
                             }
-                            free(h264);
+                            if (h264) {
+                                paket = (unsigned char *)malloc(ukuran_h264 + 8);
+                                if (paket) {
+                                    paket[0] = 4;
+                                    paket[1] = (unsigned char)kunci;
+                                    paket[2] = (unsigned char)(lebar_kirim >> 8);
+                                    paket[3] = (unsigned char)lebar_kirim;
+                                    paket[4] = (unsigned char)(tinggi_kirim >> 8);
+                                    paket[5] = (unsigned char)tinggi_kirim;
+                                    memcpy(paket + 6, h264, ukuran_h264);
+                                    ws_kirim(s, 2, paket, (int)ukuran_h264 + 6);
+                                    g_status->bingkai_terkirim++;
+                                    g_status->byte_terkirim += ukuran_h264;
+                                    g_video_terkirim_sesi++;
+                                    free(paket);
+                                    terkirim_h264 = 1;
+                                }
+                                free(h264);
+                            }
                         } else if (rh == 1) {
                             terkirim_h264 = 1;
                             free(h264);
@@ -667,6 +700,8 @@ static void layani_ws(SOCKET s)
     }
 
     sd_h264_tutup();
+    sd_webrtc_tutup();
+    g_minta_webrtc = 0;
     sd_lepas_semua_tombol();
     InterlockedDecrement((LONG *)&g_status->klien_aktif);
 }
@@ -676,9 +711,62 @@ static void json_aman(const char *masuk, char *keluar, size_t ukuran)
     size_t i = 0, o = 0;
     while (masuk[i] && o + 2 < ukuran) {
         if (masuk[i] == '\\' || masuk[i] == '"') keluar[o++] = '\\';
+        else if (masuk[i] == '\n') {
+            if (o + 3 >= ukuran) break;
+            keluar[o++] = '\\';
+            keluar[o++] = 'n';
+            i++;
+            continue;
+        } else if (masuk[i] == '\r') {
+            i++;
+            continue;
+        }
         keluar[o++] = masuk[i++];
     }
     keluar[o] = 0;
+}
+
+static void proses_webrtc(SOCKET s, const char *json)
+{
+    char jenis[32] = {0};
+    char sdp[16384];
+    char jawab[4096];
+    char aman[8192];
+    char pesan[9000];
+    sd_json_teks(json, "jenis", jenis, sizeof(jenis));
+    if (strcmp(jenis, "webrtc-tawar") == 0) {
+        if (sd_json_teks(json, "sdp", sdp, sizeof(sdp)) != 0) return;
+        {
+            char ip[64] = "127.0.0.1";
+            const char *awal = strstr(g_status->url_lan, "://");
+            if (awal) {
+                const char *titik;
+                awal += 3;
+                titik = strchr(awal, ':');
+                if (titik && (size_t)(titik - awal) < sizeof(ip)) {
+                    memcpy(ip, awal, (size_t)(titik - awal));
+                    ip[titik - awal] = 0;
+                }
+            }
+            sd_webrtc_atur_ip(ip);
+            sd_webrtc_atur_ip_lokal("127.0.0.1");
+        }
+        if (sd_webrtc_jawab(sdp, jawab, sizeof(jawab)) != 0) {
+            const char *galat = "{\"jenis\":\"webrtc-galat\"}";
+            ws_kirim(s, 1, (const unsigned char *)galat, (int)strlen(galat));
+            return;
+        }
+        json_aman(jawab, aman, sizeof(aman));
+        snprintf(pesan, sizeof(pesan), "{\"jenis\":\"webrtc-jawab\",\"sdp\":\"%s\"}", aman);
+        ws_kirim(s, 1, (unsigned char *)pesan, (int)strlen(pesan));
+        g_minta_webrtc = 1;
+        g_minta_h264 = 1;
+    } else if (strcmp(jenis, "webrtc-ice") == 0) {
+        char kandidat[512] = {0};
+        if (sd_json_teks(json, "kandidat", kandidat, sizeof(kandidat)) == 0) {
+            sd_webrtc_ice_jauh(kandidat);
+        }
+    }
 }
 
 static void jawab_status(SOCKET s)
@@ -690,10 +778,10 @@ static void jawab_status(SOCKET s)
     n = sd_daftar_layar(layar, 8);
     pakai = snprintf(json, sizeof(json),
         "{\"nama\":\"SnapDesk\",\"versi\":\"%s\",\"porto\":%d,\"klien\":%d,"
-        "\"lebar\":%d,\"tinggi\":%d,\"fps\":%d,\"mode\":%d,\"kendali\":%d,\"layar\":[",
+        "\"lebar\":%d,\"tinggi\":%d,\"fps\":%d,\"mode\":%d,\"kendali\":%d,\"webrtc\":%d,\"virtual\":%d,\"layar\":[",
         SNAPDESK_VERSI, g_atur->porto, g_status->klien_aktif,
         g_status->lebar, g_status->tinggi, g_status->fps_terukur,
-        g_atur->mode_gambar, g_atur->izinkan_kendali);
+        g_atur->mode_gambar, g_atur->izinkan_kendali, 1, sd_virtual_aktif());
     for (i = 0; i < n; i++) {
         char nama[256];
         json_aman(layar[i].nama, nama, sizeof(nama));

@@ -280,11 +280,16 @@ input[type="text"], input[type="password"], input[type="file"], select {
   background: var(--zinc-950);
 }
 
-.panggung canvas {
+.panggung canvas,
+.panggung video {
   max-width: 100%;
   max-height: 100dvh;
   background: #111111;
   cursor: none;
+}
+
+.panggung video {
+  display: block;
 }
 
 .status-kosong, .status-muat, .status-galat {
