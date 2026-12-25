@@ -12,13 +12,16 @@
 extern "C" {
 #endif
 
-#define SNAPDESK_VERSI "0.1.0"
+#define SNAPDESK_VERSI "0.1.6"
 #define SNAPDESK_PORTO_BAWAAN 7455
 #define SNAPDESK_NAMA "SnapDesk"
 
 enum {
     SD_MODE_HEMAT = 0,
-    SD_MODE_TAJAM = 1
+    SD_MODE_TAJAM = 1,
+    SD_MODE_TEKS = 2,
+    SD_MODE_SEIMBANG = 3,
+    SD_MODE_GERAK = 4
 };
 
 typedef struct {
@@ -37,6 +40,7 @@ typedef struct {
     int izinkan_kendali;
     char kode_akses[16];
     char token_sesi[65];
+    long kode_waktu;
     char folder_web[512];
     char folder_data[512];
 } SdPengaturan;
@@ -59,6 +63,15 @@ int sd_muat_pengaturan(SdPengaturan *p);
 int sd_simpan_pengaturan(const SdPengaturan *p);
 void sd_buat_kode_acak(char *keluar, size_t panjang);
 void sd_buat_token(char *keluar, size_t ukuran);
+int sd_banding_aman(const char *a, const char *b);
+int sd_kode_masih_berlaku(const SdPengaturan *p);
+void sd_putar_rahasia(SdPengaturan *p);
+void sd_dpi_siapkan(void);
+void sd_crash_pasang(void);
+int sd_instance_ambil(void);
+void sd_instance_lepas(void);
+int sd_autostart_baca(void);
+int sd_autostart_tulis(int nyala);
 
 #ifdef __cplusplus
 }

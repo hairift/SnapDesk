@@ -1,6 +1,6 @@
 # Host Linux SnapDesk
 
-Host ini memakai X11 untuk tangkap layar dan XTest untuk masukan. Wayland penuh belum ada.
+Host ini memakai X11 untuk tangkap layar dan XTest untuk masukan. Wayland penuh belum ada. Rencana ada di [WAYLAND.md](WAYLAND.md). Host Linux belum diuji di hardware pada rilis ini.
 
 ## Bangun
 

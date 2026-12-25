@@ -100,3 +100,25 @@ int sd_jpeg_dari_bgra(const unsigned char *bgra, int lebar, int tinggi, int lang
     *ukuran_jpeg = (size_t)g_tulis;
     return 0;
 }
+
+int sd_tangkap_berubah(void) { return 1; }
+int sd_tangkap_metode(void) { return 1; }
+int sd_kursor_baca(int *x, int *y, int *tampil)
+{
+    if (x) *x = 0;
+    if (y) *y = 0;
+    if (tampil) *tampil = 0;
+    return -1;
+}
+int sd_skala_bgra(const unsigned char *src, int lebar, int tinggi, int langkah,
+                  unsigned char *dst, int lebar_baru, int tinggi_baru)
+{
+    (void)src; (void)lebar; (void)tinggi; (void)langkah;
+    (void)dst; (void)lebar_baru; (void)tinggi_baru;
+    return -1;
+}
+int sd_ukur_tangkap(char *laporan, size_t ukuran)
+{
+    (void)laporan; (void)ukuran;
+    return -1;
+}

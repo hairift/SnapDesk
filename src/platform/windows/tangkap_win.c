@@ -21,6 +21,14 @@ static int g_kiri = 0, g_atas = 0, g_lebar = 0, g_tinggi = 0;
 static unsigned char *g_buf = NULL;
 static int g_kapasitas = 0;
 static IWICImagingFactory *g_wic = NULL;
+static int g_berubah = 1;
+static int g_metode = 0;
+static int g_dxgi_dicoba = 0;
+static int g_ada_isi = 0;
+
+int sd_dxgi_siapkan(int kiri, int atas, int lebar, int tinggi);
+void sd_dxgi_tutup(void);
+int sd_dxgi_tangkap(unsigned char *tujuan, int lebar, int tinggi, int *berubah);
 
 static SdLayar *g_daftar = NULL;
 static int g_jumlah = 0;
@@ -77,6 +85,7 @@ int sd_pilih_layar(int indeks)
     int n = sd_daftar_layar(daftar, 8);
     if (indeks < 0 || indeks >= n) indeks = 0;
     g_indeks = indeks;
+    g_dxgi_dicoba = 0;
     g_cari = 0;
     g_ketemu = NULL;
     EnumDisplayMonitors(NULL, NULL, cari_monitor, 0);
@@ -100,7 +109,7 @@ int sd_tangkap_siapkan(void)
 {
     HRESULT hr;
     if (g_siap) return 0;
-    SetProcessDPIAware();
+    sd_dpi_siapkan();
     CoInitializeEx(NULL, COINIT_MULTITHREADED);
     hr = CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
                           &IID_IWICImagingFactory, (void **)&g_wic);
@@ -112,10 +121,12 @@ int sd_tangkap_siapkan(void)
 
 void sd_tangkap_tutup(void)
 {
+    sd_dxgi_tutup();
     if (g_wic) { g_wic->lpVtbl->Release(g_wic); g_wic = NULL; }
     free(g_buf);
     g_buf = NULL;
     g_siap = 0;
+    g_dxgi_dicoba = 0;
 }
 
 void sd_batas_tangkap(int *kiri, int *atas, int *lebar, int *tinggi)
@@ -126,36 +137,55 @@ void sd_batas_tangkap(int *kiri, int *atas, int *lebar, int *tinggi)
     if (tinggi) *tinggi = g_tinggi;
 }
 
-int sd_tangkap_bgra(unsigned char **piksel, int *lebar, int *tinggi, int *langkah)
+int sd_tangkap_berubah(void)
+{
+    return g_berubah;
+}
+
+int sd_tangkap_metode(void)
+{
+    return g_metode;
+}
+
+int sd_kursor_baca(int *x, int *y, int *tampil)
+{
+    CURSORINFO kursor;
+    kursor.cbSize = sizeof(kursor);
+    if (!GetCursorInfo(&kursor)) return -1;
+    if (x) *x = kursor.ptScreenPos.x - g_kiri;
+    if (y) *y = kursor.ptScreenPos.y - g_atas;
+    if (tampil) *tampil = (kursor.flags & CURSOR_SHOWING) ? 1 : 0;
+    return 0;
+}
+
+int sd_skala_bgra(const unsigned char *src, int lebar, int tinggi, int langkah,
+                  unsigned char *dst, int lebar_baru, int tinggi_baru)
+{
+    int x, y;
+    if (!src || !dst || lebar <= 0 || tinggi <= 0 || lebar_baru <= 0 || tinggi_baru <= 0) return -1;
+    for (y = 0; y < tinggi_baru; y++) {
+        int sy = y * tinggi / tinggi_baru;
+        const unsigned char *baris = src + sy * langkah;
+        unsigned char *keluar = dst + y * lebar_baru * 4;
+        for (x = 0; x < lebar_baru; x++) {
+            int sx = x * lebar / lebar_baru;
+            memcpy(keluar + x * 4, baris + sx * 4, 4);
+        }
+    }
+    return 0;
+}
+
+static int tangkap_gdi(void)
 {
     HDC layar, mem;
     HBITMAP bmp, lama;
     BITMAPINFO bi;
-    int perlu;
-    CURSORINFO kursor;
-
-    if (!g_siap && sd_tangkap_siapkan() != 0) return -1;
-    if (g_lebar <= 0 || g_tinggi <= 0) sd_pilih_layar(g_indeks);
-
-    perlu = g_lebar * g_tinggi * 4;
-    if (perlu > g_kapasitas) {
-        unsigned char *baru = (unsigned char *)realloc(g_buf, (size_t)perlu);
-        if (!baru) return -1;
-        g_buf = baru;
-        g_kapasitas = perlu;
-    }
 
     layar = GetDC(NULL);
     mem = CreateCompatibleDC(layar);
     bmp = CreateCompatibleBitmap(layar, g_lebar, g_tinggi);
     lama = (HBITMAP)SelectObject(mem, bmp);
     BitBlt(mem, 0, 0, g_lebar, g_tinggi, layar, g_kiri, g_atas, SRCCOPY | CAPTUREBLT);
-
-    kursor.cbSize = sizeof(kursor);
-    if (GetCursorInfo(&kursor) && (kursor.flags & CURSOR_SHOWING)) {
-        DrawIconEx(mem, kursor.ptScreenPos.x - g_kiri, kursor.ptScreenPos.y - g_atas,
-                   kursor.hCursor, 0, 0, 0, NULL, DI_NORMAL);
-    }
 
     memset(&bi, 0, sizeof(bi));
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -170,11 +200,88 @@ int sd_tangkap_bgra(unsigned char **piksel, int *lebar, int *tinggi, int *langka
     DeleteObject(bmp);
     DeleteDC(mem);
     ReleaseDC(NULL, layar);
+    g_metode = 1;
+    g_berubah = 1;
+    g_ada_isi = 1;
+    return 0;
+}
+
+int sd_tangkap_bgra(unsigned char **piksel, int *lebar, int *tinggi, int *langkah)
+{
+    int perlu;
+    int berubah = 1;
+
+    if (!g_siap && sd_tangkap_siapkan() != 0) return -1;
+    if (g_lebar <= 0 || g_tinggi <= 0) sd_pilih_layar(g_indeks);
+
+    perlu = g_lebar * g_tinggi * 4;
+    if (perlu > g_kapasitas) {
+        unsigned char *baru = (unsigned char *)realloc(g_buf, (size_t)perlu);
+        if (!baru) return -1;
+        g_buf = baru;
+        g_kapasitas = perlu;
+    }
+
+    if (!g_dxgi_dicoba) {
+        g_dxgi_dicoba = 1;
+        if (sd_dxgi_siapkan(g_kiri, g_atas, g_lebar, g_tinggi) != 0) g_metode = 1;
+    }
+    if (g_metode != 1 && sd_dxgi_tangkap(g_buf, g_lebar, g_tinggi, &berubah) == 0) {
+        g_metode = 2;
+        g_berubah = berubah;
+        if (!g_ada_isi) {
+            if (tangkap_gdi() != 0) return -1;
+            g_metode = 2;
+        } else if (berubah) {
+            g_ada_isi = 1;
+        }
+    } else if (tangkap_gdi() != 0) {
+        return -1;
+    }
 
     *piksel = g_buf;
     *lebar = g_lebar;
     *tinggi = g_tinggi;
     *langkah = g_lebar * 4;
+    return 0;
+}
+
+int sd_ukur_tangkap(char *laporan, size_t ukuran)
+{
+    unsigned char *piksel = NULL;
+    int lebar = 0, tinggi = 0, langkah = 0;
+    int i;
+    LARGE_INTEGER frek, a, b;
+    double gdi_ms = 0, dxgi_ms = 0;
+    int dxgi_ok = 0;
+
+    if (sd_tangkap_siapkan() != 0) return -1;
+    QueryPerformanceFrequency(&frek);
+
+    g_metode = 1;
+    g_dxgi_dicoba = 1;
+    sd_dxgi_tutup();
+    QueryPerformanceCounter(&a);
+    for (i = 0; i < 20; i++) {
+        if (sd_tangkap_bgra(&piksel, &lebar, &tinggi, &langkah) != 0) return -1;
+    }
+    QueryPerformanceCounter(&b);
+    gdi_ms = (double)(b.QuadPart - a.QuadPart) * 1000.0 / (double)frek.QuadPart / 20.0;
+
+    g_dxgi_dicoba = 0;
+    g_metode = 0;
+    QueryPerformanceCounter(&a);
+    for (i = 0; i < 20; i++) {
+        if (sd_tangkap_bgra(&piksel, &lebar, &tinggi, &langkah) != 0) return -1;
+    }
+    QueryPerformanceCounter(&b);
+    dxgi_ms = (double)(b.QuadPart - a.QuadPart) * 1000.0 / (double)frek.QuadPart / 20.0;
+    dxgi_ok = sd_tangkap_metode() == 2;
+
+    snprintf(laporan, ukuran,
+        "lebar=%d\ntinggi=%d\ngdi_ms=%.2f\ndxgi_ms=%.2f\ndxgi=%s\nmetode=%s\n",
+        lebar, tinggi, gdi_ms, dxgi_ms, dxgi_ok ? "ya" : "tidak",
+        sd_tangkap_metode() == 2 ? "dxgi" : "gdi");
     return 0;
 }
 

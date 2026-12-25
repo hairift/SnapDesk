@@ -1,0 +1,40 @@
+@echo off
+setlocal
+set "AKAR=%~dp0.."
+set "KELUAR=%AKAR%\keluaran"
+set "VCVARS="
+if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat"
+
+if not defined VCVARS (
+  echo Visual Studio 2022 tidak ditemukan.
+  exit /b 1
+)
+
+if not exist "%KELUAR%" mkdir "%KELUAR%"
+
+call "%VCVARS%"
+if errorlevel 1 exit /b 1
+
+cd /d "%AKAR%"
+cl /nologo /utf-8 /W3 /O2 /EHsc /D_CRT_SECURE_NO_WARNINGS /I"%AKAR%\src" /I"%AKAR%\pihak_ketiga\qrcodegen" /Fe:"%KELUAR%\snapdesk.exe" ^
+  src\inti\util.c src\jaringan\sandi.c src\jaringan\jsonmini.c src\jaringan\qr.c ^
+  pihak_ketiga\qrcodegen\qrcodegen.c src\platform\windows\tangkap_win.c src\platform\windows\tangkap_dxgi_win.c src\platform\windows\audio_win.c ^
+  src\platform\windows\masukan_win.cpp src\platform\windows\papan_win.cpp src\platform\windows\berkas_win.cpp ^
+  src\platform\windows\wol_win.cpp src\platform\windows\h264_win.cpp src\platform\windows\host_win.cpp src\platform\windows\peladen_win.cpp src\platform\windows\panel_win.cpp ^
+  src\platform\windows\utama_win.cpp ^
+  /link user32.lib gdi32.lib ws2_32.lib ole32.lib windowscodecs.lib bcrypt.lib shell32.lib iphlpapi.lib oleaut32.lib uuid.lib winmm.lib d3d11.lib dxgi.lib mfplat.lib mf.lib mfuuid.lib wmcodecdspuuid.lib strmiids.lib advapi32.lib
+if errorlevel 1 exit /b 1
+
+cl /nologo /utf-8 /W3 /D_CRT_SECURE_NO_WARNINGS /I"%AKAR%\src" /Fe:"%KELUAR%\uji_jsonmini.exe" uji\uji_jsonmini.c src\jaringan\jsonmini.c
+if errorlevel 1 exit /b 1
+
+cl /nologo /utf-8 /W3 /D_CRT_SECURE_NO_WARNINGS /I"%AKAR%\src" /Fe:"%KELUAR%\uji_inti.exe" uji\uji_inti.c src\inti\util.c src\jaringan\sandi.c src\jaringan\jsonmini.c /link bcrypt.lib shell32.lib
+if errorlevel 1 exit /b 1
+
+xcopy /E /I /Y "%AKAR%\web" "%KELUAR%\web" >nul
+if exist "%AKAR%\docs\aset\snapdesk.ico" copy /Y "%AKAR%\docs\aset\snapdesk.ico" "%KELUAR%\snapdesk.ico" >nul
+echo Selesai: %KELUAR%\snapdesk.exe
+exit /b 0

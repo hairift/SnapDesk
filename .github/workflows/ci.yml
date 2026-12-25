@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bangun
+        shell: cmd
+        run: windows\bangun.cmd
+      - name: Uji inti
+        shell: cmd
+        run: keluaran\uji_inti.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang pustaka
+        run: sudo apt-get update && sudo apt-get install -y build-essential libx11-dev libxtst-dev
+      - name: Uji inti
+        run: cc -O2 -Wall -Wextra -o uji_inti uji/uji_inti.c src/inti/util.c src/jaringan/sandi.c src/jaringan/jsonmini.c && ./uji_inti
+      - name: Uji inti sanitizer
+        run: cc -O1 -g -fsanitize=address,undefined -o uji_inti_san uji/uji_inti.c src/inti/util.c src/jaringan/sandi.c src/jaringan/jsonmini.c && ./uji_inti_san
+      - name: Bangun host X11
+        run: cc -O2 -o snapdesk linux/utama_linux.c src/inti/util.c src/jaringan/sandi.c src/jaringan/jsonmini.c src/jaringan/qr.c pihak_ketiga/qrcodegen/qrcodegen.c linux/tangkap_x11.c linux/masukan_x11.c linux/peladen_posix.c -lX11 -lXtst -lm
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bangun
+        working-directory: macos
+        run: swift build -c release

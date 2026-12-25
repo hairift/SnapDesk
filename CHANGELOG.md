@@ -1,5 +1,45 @@
 # Catatan rilis SnapDesk
 
+## 0.1.6 (2026-12-25)
+
+- CI untuk Windows, Linux, dan macOS
+- Uji inti C, termasuk sanitizer di Linux
+- Skrip tolak ukur mencatat spek mesin
+- README Indonesia dan Inggris diselaraskan
+- Panduan mulai cepat dipisah dari panduan bangun
+
+## 0.1.5 (2026-12-25)
+
+- Satu instance, menu baki, dan autostart yang bisa dimatikan
+- Log crash tanpa kode akses
+- Paket portable zip, pemasang CMD, dan checksum SHA256
+- Daftar monitor dan kesadaran DPI per monitor
+- Catatan jujur batas Linux X11 dan macOS yang belum diuji
+
+## 0.1.4 (2026-12-25)
+
+- Penampil memakai toolbar melayang, ikon SVG, dan status fps, bitrate, resolusi, latensi
+- Panel papan klip, berkas, dan pengaturan dirapikan
+- Sambung ulang memakai jeda yang bertambah, dengan pesan host mati atau jaringan putus
+- Halaman masuk mengarah ke penampil setelah kode benar
+
+## 0.1.3 (2026-12-25)
+
+- Frame lama dibuang saat soket belum siap kirim
+- Tangkap Windows memakai DXGI Desktop Duplication, GDI tetap cadangan
+- Kursor dikirim terpisah dari bingkai
+- Mode Teks, Seimbang, dan Gerak, plus status fps dan bitrate di penampil
+- Prototipe H.264 lewat Media Foundation, dengan fallback JPEG
+
+## 0.1.2 (2026-12-25)
+
+- Kode akses baru 8 karakter, berlaku 7 hari, dan bisa diputar
+- Login dikunci per IP, perbandingan kode memakai waktu tetap
+- Cookie wajib untuk status, QR, papan klip, berkas, dan WebSocket
+- Origin diperiksa, koneksi dan ukuran pesan dibatasi
+- Nama berkas berbahaya ditolak, parser diuji dengan masukan rusak
+- Model ancaman dan rancangan HTTPS LAN ditulis di SECURITY.md
+
 ## 0.1.1 (2026-12-25)
 
 - Latar putih pada panel dan penampil

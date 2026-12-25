@@ -1,10 +1,12 @@
 {
   "mesin": "FIRA25",
+  "sistem": "Windows-10-10.0.22631-SP0",
+  "prosesor": "AMD64 Family 23 Model 24 Stepping 1, AuthenticAMD",
   "lebar": 1920,
   "tinggi": 1080,
   "bingkai": 20,
-  "detik": 0.852,
-  "fps": 23.49,
-  "jpeg_rata_byte": 83560,
-  "catatan": "Diukur di mesin pengembang saat host Windows mengirim JPEG lewat WebSocket. Bukan perbandingan dengan produk lain."
+  "detik": 20.627,
+  "fps": 0.97,
+  "paket_rata_byte": 157565,
+  "catatan": "Diukur di mesin pengembang. Bingkai diam bisa jarang karena DXGI menahan frame yang tidak berubah. Gerakkan tetikus saat mengukur jika ingin beban gerak."
 }

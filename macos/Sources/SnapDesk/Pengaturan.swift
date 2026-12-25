@@ -58,7 +58,7 @@ struct PengaturanSnapDesk {
 
 func buatKode() -> String {
     let abjad = Array("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
-    return String((0..<6).map { _ in abjad.randomElement()! })
+    return String((0..<8).map { _ in abjad.randomElement()! })
 }
 
 func buatToken() -> String {

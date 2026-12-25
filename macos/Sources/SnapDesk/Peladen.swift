@@ -43,7 +43,8 @@ final class PeladenSnapDesk {
         }
         if jalur == "/api/masuk" {
             let tubuh = permintaan.components(separatedBy: "\r\n\r\n").last ?? ""
-            let cocok = tubuh.contains(pengaturan.kodeAkses)
+            let kode = ambilKode(tubuh)
+            let cocok = bandingAman(kode, pengaturan.kodeAkses)
             let isi = cocok ? "{\"ok\":true}" : "{\"ok\":false}"
             var kepala = "HTTP/1.1 \(cocok ? 200 : 401) OK\r\nContent-Type: application/json\r\nContent-Length: \(isi.utf8.count)\r\nConnection: close\r\n"
             if cocok {
@@ -54,7 +55,16 @@ final class PeladenSnapDesk {
             return
         }
 
-        let nama = jalur == "/" ? (permintaan.contains(pengaturan.tokenSesi) ? "penampil.html" : "masuk.html") : String(jalur.dropFirst())
+        let sudahMasuk = cookieSah(permintaan, token: pengaturan.tokenSesi)
+        let nama = jalur == "/" ? (sudahMasuk ? "penampil.html" : "masuk.html") : String(jalur.dropFirst())
+        if nama.contains("..") {
+            kirim(sambungan, "HTTP/1.1 404 Not Found\r\nContent-Length: 6\r\nConnection: close\r\n\r\nhilang")
+            return
+        }
+        if (nama == "penampil.html" || nama == "penampil.js") && !sudahMasuk {
+            kirim(sambungan, "HTTP/1.1 401 Unauthorized\r\nContent-Length: 4\r\nConnection: close\r\n\r\nauth")
+            return
+        }
         let berkas = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("web").appendingPathComponent(nama)
         if let data = try? Data(contentsOf: berkas) {
             var kepala = "HTTP/1.1 200 OK\r\nContent-Type: \(mime(nama))\r\nContent-Length: \(data.count)\r\nConnection: close\r\n\r\n"
@@ -67,7 +77,7 @@ final class PeladenSnapDesk {
     }
 
     private func mulaiAliran(_ sambungan: NWConnection, permintaan: String) {
-        guard permintaan.contains(pengaturan.tokenSesi) else {
+        guard cookieSah(permintaan, token: pengaturan.tokenSesi) else {
             kirim(sambungan, "HTTP/1.1 401 Unauthorized\r\nContent-Length: 4\r\nConnection: close\r\n\r\nauth")
             return
         }
@@ -109,6 +119,41 @@ private func mime(_ nama: String) -> String {
     if nama.hasSuffix(".png") { return "image/png" }
     if nama.hasSuffix(".svg") { return "image/svg+xml" }
     return "application/octet-stream"
+}
+
+private func ambilKode(_ tubuh: String) -> String {
+    guard let awal = tubuh.range(of: "\"kode\"") else { return "" }
+    let sisa = tubuh[awal.upperBound...]
+    guard let titik = sisa.firstIndex(of: ":") else { return "" }
+    let setelah = sisa[sisa.index(after: titik)...].drop(while: { $0 == " " })
+    guard setelah.first == "\"" else { return "" }
+    let isi = setelah.dropFirst()
+    guard let akhir = isi.firstIndex(of: "\"") else { return "" }
+    return String(isi[..<akhir])
+}
+
+private func bandingAman(_ a: String, _ b: String) -> Bool {
+    let aa = Array(a.uppercased().utf8)
+    let bb = Array(b.uppercased().utf8)
+    var beda = aa.count ^ bb.count
+    let n = max(aa.count, bb.count)
+    for i in 0..<n {
+        let ca = i < aa.count ? aa[i] : 0
+        let cb = i < bb.count ? bb[i] : 0
+        beda |= Int(ca ^ cb)
+    }
+    return beda == 0
+}
+
+private func cookieSah(_ permintaan: String, token: String) -> Bool {
+    guard let cookie = nilaiHeader(permintaan, nama: "Cookie") else { return false }
+    for bagian in cookie.split(separator: ";") {
+        let potong = bagian.trimmingCharacters(in: .whitespaces)
+        if potong.hasPrefix("snapdesk=") {
+            return bandingAman(String(potong.dropFirst(9)), token)
+        }
+    }
+    return false
 }
 
 private func nilaiHeader(_ permintaan: String, nama: String) -> String? {

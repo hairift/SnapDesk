@@ -1,6 +1,6 @@
 # Arah desain SnapDesk
 
-Reading this as: alat remote desktop untuk mahasiswa dan pengguna rumahan, bahasa visual putih + tinta + tembaga, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+Reading this as: alat remote desktop untuk mahasiswa dan pengguna rumahan. Login memakai putih + tinta + tembaga. Penampil memakai zinc gelap + aksen merah. Dial ENERGY 2 / RHYTHM 2 / MOTION 1.
 
 ## Identitas
 
@@ -8,12 +8,13 @@ SnapDesk adalah meja kerja yang bisa dibuka dari jauh. Logo memakai monitor di a
 
 ## Palet
 
-- Putih `#FFFFFF` untuk latar halaman dan panel
-- Tinta `#1C2430` untuk teks utama
-- Tembaga `#C4652D` sebagai aksen tunggal
-- Garis `#E6E6E6` dan teks redam `#5C5C5C`
+- Putih `#FFFFFF` untuk halaman masuk dan panel host
+- Tinta `#1C2430` untuk teks di halaman masuk
+- Tembaga `#C4652D` sebagai aksen halaman masuk
+- Zinc `#09090B` / `#18181B` untuk penampil
+- Merah `#DC2626` sebagai aksen penampil
 
-Alasan: pengguna minta latar putih sempurna. Tembaga tetap menandai aksi utama dan sesi hidup.
+Alasan: halaman masuk tetap putih sesuai permintaan awal. Penampil memakai zinc gelap supaya layar remote menjadi satu titik fokus, dengan merah hanya di aksi utama dan status hidup.
 
 ## Tipografi
 

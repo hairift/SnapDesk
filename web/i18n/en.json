@@ -12,6 +12,9 @@
   "labelLayar": "Display",
   "modeTajam": "Sharp",
   "modeHemat": "Saver",
+  "modeTeks": "Text",
+  "modeSeimbang": "Balanced",
+  "modeGerak": "Motion",
   "audio": "Sound",
   "papanKlip": "Clipboard",
   "berkas": "Files",
@@ -29,5 +32,15 @@
   "unduh": "Download",
   "mengunggah": "Uploading",
   "unggahSelesai": "Upload finished.",
-  "ketikTeks": "Type text to send to the host"
+  "ketikTeks": "Type text to send to the host",
+  "pengaturan": "Settings",
+  "layarPenuh": "Full screen",
+  "menyambung": "Connecting",
+  "tersambung": "Connected",
+  "kualitasBagus": "Good",
+  "kualitasSedang": "Fair",
+  "kualitasLemah": "Weak",
+  "hostMati": "The host is not responding. Trying again.",
+  "jaringanPutus": "The network dropped. Trying again.",
+  "cobaLagiDalam": "Trying again in"
 }

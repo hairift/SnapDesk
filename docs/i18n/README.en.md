@@ -4,10 +4,39 @@
 
 # SnapDesk
 
-**A desk you can open from far away.** Native host for Windows, Linux, and macOS. The viewer is a browser, including phones.
+**A desk you can open from far away.** Native Windows host. The viewer is a browser, including phones.
 
 </div>
 
-Build on Windows with `.\windows\bangun.ps1`, run `keluaran\snapdesk.exe`, then open the LAN URL and enter the access code.
+SnapDesk runs a host on the computer you want to control. From another device on the same network, open the LAN address, enter the access code, and the screen appears in the browser.
 
-See the Indonesian [README](../../README.md) for benchmarks, comparison, and architecture.
+The Windows host has been tested on the developer machine. Linux and macOS hosts are in the repo, but they have not been tested on real hardware.
+
+## Quick start for a release package
+
+Follow [docs/MULAI.md](../MULAI.md). In short: extract the Windows zip, open `snapdesk.exe`, then sign in from a browser with the access code.
+
+Developers who want to build from source should use [docs/PENGEMBANGAN.md](../PENGEMBANGAN.md).
+
+## Benchmarks
+
+Numbers were measured on 25 December 2026 on `FIRA25`, Windows 10.0.22631, AMD Ryzen 5 3500U, 6 GB RAM, 1920x1080 display. Full specs are in [docs/MESIN.md](../MESIN.md). Repeat with `python skrip/tolak_ukur.py` after the host is running.
+
+The older JPEG figure of 23.49 frames/second came from a measurement before DXGI started holding unchanged frames. Current numbers are in [docs/TOLAK_UKUR.md](../TOLAK_UKUR.md) and [docs/tolak-ukur.json](../tolak-ukur.json).
+
+## Current limits
+
+- The fully tested host is Windows 10/11 x64.
+- LAN mode uses HTTP. Use it only on a trusted network or VPN.
+- Linux is still X11. Wayland is not implemented.
+- macOS has not been tested on hardware.
+- SYSTEM-level Ctrl+Alt+Del, virtual display, and remote unlock are not present.
+- WebRTC is not present.
+
+## Security
+
+Read [SECURITY.md](../../SECURITY.md). Do not expose the SnapDesk port to the public internet.
+
+## License
+
+SnapDesk is released under GNU AGPL-3.0. See [LICENSE](../../LICENSE).

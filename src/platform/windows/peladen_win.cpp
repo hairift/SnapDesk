@@ -4,6 +4,7 @@
 #include "../../jaringan/qr.h"
 #include "../../jaringan/wol.h"
 #include "../../media/tangkap.h"
+#include "../../media/h264.h"
 #include "../../media/audio.h"
 #include "../../masukan/masukan.h"
 #include "../../sesi/papan.h"
@@ -27,9 +28,17 @@ static SOCKET g_dengar = INVALID_SOCKET;
 static volatile int g_jalan = 0;
 static HANDLE g_utas = NULL;
 static CRITICAL_SECTION g_kunci;
-static int g_gagal_masuk = 0;
-static DWORD g_kunci_sampai = 0;
 static char g_folder_web[MAX_PATH];
+static volatile LONG g_koneksi = 0;
+static int g_minta_h264 = 0;
+static int g_skala_persen = 100;
+static int g_kualitas_jalan = 74;
+static int g_kirim_lambat = 0;
+static int g_video_terkirim_sesi = 0;
+enum { SD_MAKS_KONEKSI = 8, SD_MAKS_GAGAL = 32, SD_MAKS_PESAN_WS = 65536 };
+static char g_ip_gagal[SD_MAKS_GAGAL][64];
+static int g_hitung_gagal[SD_MAKS_GAGAL];
+static DWORD g_kunci_ip[SD_MAKS_GAGAL];
 
 static void kirim_semua(SOCKET s, const char *data, int n)
 {
@@ -39,6 +48,45 @@ static void kirim_semua(SOCKET s, const char *data, int n)
         if (k <= 0) return;
         terkirim += k;
     }
+}
+
+static int soket_siap_kirim(SOCKET s)
+{
+    fd_set tulis;
+    struct timeval tv;
+    FD_ZERO(&tulis);
+    FD_SET(s, &tulis);
+    tv.tv_sec = 0;
+    tv.tv_usec = 0;
+    return select(0, NULL, &tulis, NULL, &tv) > 0;
+}
+
+static void terapkan_mode(const char *nilai)
+{
+    if (strcmp(nilai, "hemat") == 0 || strcmp(nilai, "gerak") == 0) {
+        g_atur->mode_gambar = strcmp(nilai, "gerak") == 0 ? SD_MODE_GERAK : SD_MODE_HEMAT;
+        g_atur->kualitas_jpeg = 50;
+        g_atur->fps_target = 24;
+        g_skala_persen = 75;
+    } else if (strcmp(nilai, "teks") == 0) {
+        g_atur->mode_gambar = SD_MODE_TEKS;
+        g_atur->kualitas_jpeg = 82;
+        g_atur->fps_target = 12;
+        g_skala_persen = 100;
+    } else if (strcmp(nilai, "seimbang") == 0) {
+        g_atur->mode_gambar = SD_MODE_SEIMBANG;
+        g_atur->kualitas_jpeg = 68;
+        g_atur->fps_target = 18;
+        g_skala_persen = 100;
+    } else {
+        g_atur->mode_gambar = SD_MODE_TAJAM;
+        g_atur->kualitas_jpeg = 74;
+        g_atur->fps_target = 20;
+        g_skala_persen = 100;
+    }
+    g_kualitas_jalan = g_atur->kualitas_jpeg;
+    g_kirim_lambat = 0;
+    sd_simpan_pengaturan(g_atur);
 }
 
 static void kirim_http(SOCKET s, int kode, const char *jenis, const char *ekstra,
@@ -71,7 +119,7 @@ static int baca_http(SOCKET s, char *buf, int maks)
         if (n >= 4 && strstr(buf, "\r\n\r\n")) break;
     }
     pisah = strstr(buf, "\r\n\r\n");
-    if (!pisah) return n;
+    if (!pisah) return -1;
     cl = cari_header(buf, "Content-Length");
     if (cl) panjang = atoi(cl);
     if (panjang < 0) panjang = 0;
@@ -91,8 +139,10 @@ static int baca_http(SOCKET s, char *buf, int maks)
 static const char *cari_header(const char *req, const char *nama)
 {
     const char *p = req;
+    const char *akhir = strstr(req, "\r\n\r\n");
     size_t n = strlen(nama);
     while (p && *p) {
+        if (akhir && p >= akhir) break;
         if (_strnicmp(p, nama, n) == 0 && p[n] == ':') {
             p += n + 1;
             while (*p == ' ') p++;
@@ -108,10 +158,147 @@ static const char *cari_header(const char *req, const char *nama)
 static int cookie_sah(const char *req)
 {
     const char *c = cari_header(req, "Cookie");
-    char pola[96];
+    char nilai[80];
+    int i = 0;
     if (!c || !g_atur) return 0;
-    snprintf(pola, sizeof(pola), "snapdesk=%s", g_atur->token_sesi);
-    return strstr(c, pola) != NULL;
+    {
+        const char *p = c;
+        c = NULL;
+        while (p && *p && *p != '\r') {
+            while (*p == ' ') p++;
+            if (strncmp(p, "snapdesk=", 9) == 0) { c = p; break; }
+            p = strchr(p, ';');
+            if (p) p++;
+        }
+        if (!c) return 0;
+        c += 9;
+    }
+    while (c[i] && c[i] != ';' && c[i] != '\r' && i < 79) {
+        nilai[i] = c[i];
+        i++;
+    }
+    nilai[i] = 0;
+    return sd_banding_aman(nilai, g_atur->token_sesi);
+}
+
+static int origin_sah(const char *req)
+{
+    const char *asal = cari_header(req, "Origin");
+    const char *host = cari_header(req, "Host");
+    char host_bersih[128];
+    int i = 0;
+    if (!asal) return 1;
+    if (!host) return 0;
+    while (host[i] && host[i] != '\r' && i < 127) {
+        host_bersih[i] = host[i];
+        i++;
+    }
+    host_bersih[i] = 0;
+    {
+        char harap_http[160];
+        char harap_https[160];
+        char asal_bersih[160];
+        int j = 0;
+        while (asal[j] && asal[j] != '\r' && j < 159) {
+            asal_bersih[j] = asal[j];
+            j++;
+        }
+        asal_bersih[j] = 0;
+        snprintf(harap_http, sizeof(harap_http), "http://%s", host_bersih);
+        snprintf(harap_https, sizeof(harap_https), "https://%s", host_bersih);
+        if (strcmp(asal_bersih, harap_http) == 0 || strcmp(asal_bersih, harap_https) == 0) return 1;
+    }
+    return 0;
+}
+
+static void tutup_klien(SOCKET s)
+{
+    closesocket(s);
+    InterlockedDecrement(&g_koneksi);
+}
+
+static void url_urai(const char *masuk, char *keluar, size_t ukuran)
+{
+    size_t i = 0, o = 0;
+    while (masuk[i] && masuk[i] != '&' && masuk[i] != ' ' && o + 1 < ukuran) {
+        if (masuk[i] == '%' && masuk[i + 1] && masuk[i + 2]) {
+            char hex[3];
+            hex[0] = masuk[i + 1];
+            hex[1] = masuk[i + 2];
+            hex[2] = 0;
+            keluar[o++] = (char)strtol(hex, NULL, 16);
+            i += 3;
+        } else {
+            keluar[o++] = masuk[i++];
+        }
+    }
+    keluar[o] = 0;
+}
+
+static int jenis_folder_sah(const char *jenis)
+{
+    return strcmp(jenis, "unduh") == 0 || strcmp(jenis, "downloads") == 0 || strcmp(jenis, "desktop") == 0;
+}
+
+static void ip_klien(SOCKET s, char *keluar, size_t ukuran)
+{
+    struct sockaddr_in alamat;
+    int panjang = sizeof(alamat);
+    unsigned char *b;
+    keluar[0] = 0;
+    if (getpeername(s, (struct sockaddr *)&alamat, &panjang) != 0) {
+        strncpy(keluar, "tidak-diketahui", ukuran - 1);
+        return;
+    }
+    b = (unsigned char *)&alamat.sin_addr;
+    snprintf(keluar, ukuran, "%u.%u.%u.%u", b[0], b[1], b[2], b[3]);
+}
+
+static int ip_terkunci(const char *ip)
+{
+    int i;
+    DWORD sekarang = GetTickCount();
+    for (i = 0; i < SD_MAKS_GAGAL; i++) {
+        if (g_ip_gagal[i][0] && strcmp(g_ip_gagal[i], ip) == 0) {
+            if (g_kunci_ip[i] && sekarang < g_kunci_ip[i]) return 1;
+            if (g_kunci_ip[i] && sekarang >= g_kunci_ip[i]) {
+                g_hitung_gagal[i] = 0;
+                g_kunci_ip[i] = 0;
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
+
+static void catat_gagal(const char *ip)
+{
+    int i, kosong = -1;
+    DWORD sekarang = GetTickCount();
+    for (i = 0; i < SD_MAKS_GAGAL; i++) {
+        if (g_ip_gagal[i][0] && strcmp(g_ip_gagal[i], ip) == 0) {
+            g_hitung_gagal[i]++;
+            if (g_hitung_gagal[i] >= 5) g_kunci_ip[i] = sekarang + 15000;
+            return;
+        }
+        if (!g_ip_gagal[i][0] && kosong < 0) kosong = i;
+    }
+    if (kosong >= 0) {
+        strncpy(g_ip_gagal[kosong], ip, sizeof(g_ip_gagal[kosong]) - 1);
+        g_hitung_gagal[kosong] = 1;
+    }
+}
+
+static void catat_berhasil(const char *ip)
+{
+    int i;
+    for (i = 0; i < SD_MAKS_GAGAL; i++) {
+        if (g_ip_gagal[i][0] && strcmp(g_ip_gagal[i], ip) == 0) {
+            g_hitung_gagal[i] = 0;
+            g_kunci_ip[i] = 0;
+            return;
+        }
+    }
 }
 
 static void mime_dari_nama(const char *nama, char *mime, size_t n)
@@ -136,7 +323,7 @@ static int sajikan_berkas(SOCKET s, const char *rel)
     unsigned char *data = NULL;
     size_t ukuran = 0;
     char mime[80];
-    if (strstr(rel, "..")) {
+    if (strstr(rel, "..") || strchr(rel, '\\') || strchr(rel, ':')) {
         kirim_http(s, 404, "text/plain", NULL, "tidak ada", 9);
         return -1;
     }
@@ -198,7 +385,8 @@ static int ws_terima(SOCKET s, unsigned char *keluar, int maks, int *opcode)
     } else {
         memset(topeng, 0, 4);
     }
-    if (n > maks) return -1;
+    if (!(h[1] & 0x80)) return -1;
+    if (n > maks || n > SD_MAKS_PESAN_WS) return -1;
     while (dapat < n) {
         int k = recv(s, (char *)keluar + dapat, n - dapat, 0);
         if (k <= 0) return -1;
@@ -246,22 +434,18 @@ static void proses_pesan(const char *json)
         sd_json_teks(json, "nilai", teks, sizeof(teks));
         sd_teks_papan_ketik(teks);
     } else if (strcmp(jenis, "salin") == 0) {
-        char teks[4096] = {0};
+        char teks[65536] = {0};
         sd_json_teks(json, "nilai", teks, sizeof(teks));
+        if (strlen(teks) > 65535) return;
         sd_papan_tulis(teks);
     } else if (strcmp(jenis, "mode") == 0) {
         char nilai[16] = {0};
         sd_json_teks(json, "nilai", nilai, sizeof(nilai));
-        if (strcmp(nilai, "hemat") == 0) {
-            g_atur->mode_gambar = SD_MODE_HEMAT;
-            g_atur->kualitas_jpeg = 48;
-            g_atur->fps_target = 10;
-        } else {
-            g_atur->mode_gambar = SD_MODE_TAJAM;
-            g_atur->kualitas_jpeg = 74;
-            g_atur->fps_target = 20;
-        }
-        sd_simpan_pengaturan(g_atur);
+        terapkan_mode(nilai);
+    } else if (strcmp(jenis, "kodek") == 0) {
+        char nilai[16] = {0};
+        sd_json_teks(json, "nilai", nilai, sizeof(nilai));
+        g_minta_h264 = strcmp(nilai, "h264") == 0;
     } else if (strcmp(jenis, "layar") == 0) {
         double indeks = 0;
         int kiri, atas, lebar, tinggi;
@@ -294,11 +478,22 @@ static void layani_ws(SOCKET s)
     DWORD hitung_fps = GetTickCount();
     int bingkai_detik = 0;
     DWORD batas_baca = 12;
+    DWORD batas_kirim = 8000;
     short cuplik[4096];
 
     setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (char *)&batas_baca, sizeof(batas_baca));
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (char *)&batas_kirim, sizeof(batas_kirim));
+    {
+        BOOL nodelay = TRUE;
+        int kirim_buf = 96 * 1024;
+        setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (char *)&nodelay, sizeof(nodelay));
+        setsockopt(s, SOL_SOCKET, SO_SNDBUF, (char *)&kirim_buf, sizeof(kirim_buf));
+    }
     InterlockedIncrement((LONG *)&g_status->klien_aktif);
     sd_tangkap_siapkan();
+    g_kualitas_jalan = g_atur->kualitas_jpeg;
+    g_minta_h264 = 0;
+    g_video_terkirim_sesi = 0;
     {
         int kiri, atas, l, t;
         sd_batas_tangkap(&kiri, &atas, &l, &t);
@@ -307,7 +502,7 @@ static void layani_ws(SOCKET s)
     if (g_atur->audio_aktif) sd_audio_mulai();
 
     while (g_jalan) {
-        unsigned char pesan[8192];
+        unsigned char pesan[SD_MAKS_PESAN_WS];
         int opcode = 0;
         int n;
         DWORD sekarang = GetTickCount();
@@ -318,7 +513,11 @@ static void layani_ws(SOCKET s)
             if (opcode == 8) break;
             if (opcode == 1) {
                 pesan[n] = 0;
-                proses_pesan((char *)pesan);
+                if (strstr((char *)pesan, "\"ping\"")) {
+                    ws_kirim(s, 1, pesan, n);
+                } else {
+                    proses_pesan((char *)pesan);
+                }
             } else if (opcode == 9) {
                 ws_kirim(s, 10, pesan, n);
             }
@@ -329,30 +528,117 @@ static void layani_ws(SOCKET s)
 
         if (sekarang - terakhir >= (DWORD)jeda) {
             unsigned char *paket;
+            unsigned char kursor_paket[6];
+            int kx = 0, ky = 0, ktampil = 0;
+            DWORD mulai_kirim;
+            if (!soket_siap_kirim(s)) {
+                g_kirim_lambat++;
+                terakhir = sekarang;
+            } else {
             EnterCriticalSection(&g_kunci);
-            if (sd_tangkap_bgra(&bgra, &lebar, &tinggi, &langkah) == 0 &&
-                sd_jpeg_dari_bgra(bgra, lebar, tinggi, langkah, g_atur->kualitas_jpeg, &jpeg, &ukuran_jpeg) == 0) {
-                paket = (unsigned char *)malloc(ukuran_jpeg + 8);
-                if (paket) {
-                    paket[0] = 1;
-                    paket[1] = (unsigned char)(lebar >> 8);
-                    paket[2] = (unsigned char)lebar;
-                    paket[3] = (unsigned char)(tinggi >> 8);
-                    paket[4] = (unsigned char)tinggi;
-                    memcpy(paket + 5, jpeg, ukuran_jpeg);
-                    ws_kirim(s, 2, paket, (int)ukuran_jpeg + 5);
-                    g_status->bingkai_terkirim++;
-                    g_status->byte_terkirim += ukuran_jpeg;
-                    g_status->lebar = lebar;
-                    g_status->tinggi = tinggi;
-                    free(paket);
+            if (sd_tangkap_bgra(&bgra, &lebar, &tinggi, &langkah) == 0) {
+                unsigned char *sumber = bgra;
+                int lebar_kirim = lebar;
+                int tinggi_kirim = tinggi;
+                int langkah_kirim = langkah;
+                unsigned char *skala = NULL;
+                if (g_skala_persen < 100) {
+                    lebar_kirim = (lebar * g_skala_persen / 100) & ~1;
+                    tinggi_kirim = (tinggi * g_skala_persen / 100) & ~1;
+                    if (lebar_kirim < 16) lebar_kirim = 16;
+                    if (tinggi_kirim < 16) tinggi_kirim = 16;
+                    skala = (unsigned char *)malloc((size_t)lebar_kirim * (size_t)tinggi_kirim * 4);
+                    if (skala && sd_skala_bgra(bgra, lebar, tinggi, langkah, skala, lebar_kirim, tinggi_kirim) == 0) {
+                        sumber = skala;
+                        langkah_kirim = lebar_kirim * 4;
+                    }
                 }
-                free(jpeg);
-                jpeg = NULL;
+                if (g_minta_h264 && !sd_h264_siap()) {
+                    sd_h264_siapkan(lebar_kirim, tinggi_kirim, g_atur->fps_target, 3500000);
+                }
+                mulai_kirim = GetTickCount();
+                if (sd_tangkap_berubah() || g_video_terkirim_sesi == 0) {
+                    int terkirim_h264 = 0;
+                    if (g_minta_h264 && sd_h264_siap()) {
+                        unsigned char *h264 = NULL;
+                        size_t ukuran_h264 = 0;
+                        int kunci = 0;
+                        int rh = sd_h264_dari_bgra(sumber, lebar_kirim, tinggi_kirim, langkah_kirim, &h264, &ukuran_h264, &kunci);
+                        if (rh == 0 && h264) {
+                            paket = (unsigned char *)malloc(ukuran_h264 + 8);
+                            if (paket) {
+                                paket[0] = 4;
+                                paket[1] = (unsigned char)kunci;
+                                paket[2] = (unsigned char)(lebar_kirim >> 8);
+                                paket[3] = (unsigned char)lebar_kirim;
+                                paket[4] = (unsigned char)(tinggi_kirim >> 8);
+                                paket[5] = (unsigned char)tinggi_kirim;
+                                memcpy(paket + 6, h264, ukuran_h264);
+                                ws_kirim(s, 2, paket, (int)ukuran_h264 + 6);
+                                g_status->bingkai_terkirim++;
+                                g_status->byte_terkirim += ukuran_h264;
+                                g_video_terkirim_sesi++;
+                                free(paket);
+                                terkirim_h264 = 1;
+                            }
+                            free(h264);
+                        } else if (rh == 1) {
+                            terkirim_h264 = 1;
+                            free(h264);
+                        } else if (rh < 0) {
+                            sd_h264_tutup();
+                            g_minta_h264 = 0;
+                        }
+                    }
+                    if (!terkirim_h264 &&
+                        sd_jpeg_dari_bgra(sumber, lebar_kirim, tinggi_kirim, langkah_kirim, g_kualitas_jalan, &jpeg, &ukuran_jpeg) == 0) {
+                        paket = (unsigned char *)malloc(ukuran_jpeg + 8);
+                        if (paket) {
+                            paket[0] = 1;
+                            paket[1] = (unsigned char)(lebar_kirim >> 8);
+                            paket[2] = (unsigned char)lebar_kirim;
+                            paket[3] = (unsigned char)(tinggi_kirim >> 8);
+                            paket[4] = (unsigned char)tinggi_kirim;
+                            memcpy(paket + 5, jpeg, ukuran_jpeg);
+                            ws_kirim(s, 2, paket, (int)ukuran_jpeg + 5);
+                            g_status->bingkai_terkirim++;
+                            g_status->byte_terkirim += ukuran_jpeg;
+                            g_video_terkirim_sesi++;
+                            free(paket);
+                        }
+                        free(jpeg);
+                        jpeg = NULL;
+                    }
+                }
+                g_status->lebar = lebar_kirim;
+                g_status->tinggi = tinggi_kirim;
+                if (sd_kursor_baca(&kx, &ky, &ktampil) == 0) {
+                    if (g_skala_persen < 100 && lebar > 0 && tinggi > 0) {
+                        kx = kx * lebar_kirim / lebar;
+                        ky = ky * tinggi_kirim / tinggi;
+                    }
+                    kursor_paket[0] = 3;
+                    kursor_paket[1] = (unsigned char)(kx >> 8);
+                    kursor_paket[2] = (unsigned char)kx;
+                    kursor_paket[3] = (unsigned char)(ky >> 8);
+                    kursor_paket[4] = (unsigned char)ky;
+                    kursor_paket[5] = (unsigned char)ktampil;
+                    ws_kirim(s, 2, kursor_paket, 6);
+                }
+                if (GetTickCount() - mulai_kirim > 80) {
+                    g_kirim_lambat++;
+                    if (g_kualitas_jalan > 40) g_kualitas_jalan -= 6;
+                    else if (g_skala_persen > 50) g_skala_persen = 50;
+                } else if (g_kirim_lambat > 0) {
+                    g_kirim_lambat--;
+                    if (g_kirim_lambat == 0 && g_kualitas_jalan < g_atur->kualitas_jpeg) g_kualitas_jalan += 2;
+                }
+                free(skala);
+                bingkai_detik++;
             }
             LeaveCriticalSection(&g_kunci);
             terakhir = sekarang;
-            bingkai_detik++;
+            }
         }
 
         if (g_atur->audio_aktif) {
@@ -380,6 +666,7 @@ static void layani_ws(SOCKET s)
         Sleep(2);
     }
 
+    sd_h264_tutup();
     sd_lepas_semua_tombol();
     InterlockedDecrement((LONG *)&g_status->klien_aktif);
 }
@@ -422,11 +709,22 @@ static DWORD WINAPI layani_klien(LPVOID arg)
 {
     SOCKET s = (SOCKET)(uintptr_t)arg;
     char req[16384];
-    int n = baca_http(s, req, sizeof(req));
     char metode[8] = {0}, jalur[512] = {0};
+    char ip[64];
+    DWORD batas_http = 5000;
+    int n;
 
-    if (n <= 0) { closesocket(s); return 0; }
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (char *)&batas_http, sizeof(batas_http));
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (char *)&batas_http, sizeof(batas_http));
+    n = baca_http(s, req, sizeof(req));
+    if (n <= 0) { tutup_klien(s); return 0; }
     sscanf(req, "%7s %511s", metode, jalur);
+    ip_klien(s, ip, sizeof(ip));
+    if (!origin_sah(req)) {
+        kirim_http(s, 403, "text/plain", NULL, "origin ditolak", 14);
+        tutup_klien(s);
+        return 0;
+    }
 
     if (strcmp(metode, "GET") == 0 && strncmp(jalur, "/ws", 3) == 0) {
         const char *kunci = cari_header(req, "Sec-WebSocket-Key");
@@ -436,7 +734,7 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         int i = 0;
         if (!cookie_sah(req) || !kunci) {
             kirim_http(s, 401, "text/plain", NULL, "perlu masuk", 11);
-            closesocket(s);
+            tutup_klien(s);
             return 0;
         }
         while (kunci[i] && kunci[i] != '\r' && i < 79) { kunci_bersih[i] = kunci[i]; i++; }
@@ -446,7 +744,7 @@ static DWORD WINAPI layani_klien(LPVOID arg)
             "Connection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", terima);
         kirim_semua(s, jawab, (int)strlen(jawab));
         layani_ws(s);
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
@@ -454,10 +752,9 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         const char *tubuh = strstr(req, "\r\n\r\n");
         char kode[32] = {0};
         char ekstra[256];
-        DWORD sekarang = GetTickCount();
-        if (g_kunci_sampai && sekarang < g_kunci_sampai) {
+        if (ip_terkunci(ip) || !sd_kode_masih_berlaku(g_atur)) {
             kirim_http(s, 429, "application/json", NULL, "{\"ok\":false,\"pesan\":\"coba lagi nanti\"}", 38);
-            closesocket(s);
+            tutup_klien(s);
             return 0;
         }
         if (tubuh) {
@@ -468,52 +765,57 @@ static DWORD WINAPI layani_klien(LPVOID arg)
                 if (p) strncpy(kode, p + 5, sizeof(kode) - 1);
             }
         }
-        if (_stricmp(kode, g_atur->kode_akses) == 0) {
-            g_gagal_masuk = 0;
+        if (sd_banding_aman(kode, g_atur->kode_akses)) {
+            catat_berhasil(ip);
             snprintf(ekstra, sizeof(ekstra),
                 "Set-Cookie: snapdesk=%s; HttpOnly; SameSite=Lax; Path=/\r\n", g_atur->token_sesi);
             kirim_http(s, 200, "application/json", ekstra, "{\"ok\":true}", 11);
         } else {
-            g_gagal_masuk++;
-            if (g_gagal_masuk >= 5) g_kunci_sampai = sekarang + 15000;
+            catat_gagal(ip);
             kirim_http(s, 401, "application/json", NULL, "{\"ok\":false}", 12);
         }
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
     if (strcmp(jalur, "/api/status") == 0) {
         if (!cookie_sah(req)) kirim_http(s, 401, "application/json", NULL, "{\"ok\":false}", 12);
         else jawab_status(s);
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
     if (strcmp(jalur, "/api/papan") == 0) {
-        char teks[8192];
-        if (!cookie_sah(req)) { kirim_http(s, 401, "text/plain", NULL, "auth", 4); closesocket(s); return 0; }
+        char *teks = (char *)malloc(65537);
+        if (!cookie_sah(req)) { kirim_http(s, 401, "text/plain", NULL, "auth", 4); tutup_klien(s); return 0; }
+        if (!teks) { kirim_http(s, 500, "text/plain", NULL, "mem", 3); tutup_klien(s); return 0; }
+        teks[0] = 0;
         if (strcmp(metode, "GET") == 0) {
-            sd_papan_baca(teks, sizeof(teks));
+            sd_papan_baca(teks, 65537);
             kirim_http(s, 200, "text/plain; charset=utf-8", NULL, teks, (int)strlen(teks));
         }
-        closesocket(s);
+        free(teks);
+        tutup_klien(s);
         return 0;
     }
 
     if (strncmp(jalur, "/api/berkas", 11) == 0) {
         char folder[MAX_PATH];
         char json[8192];
-        const char *jenis = strstr(jalur, "jenis=");
-        if (!cookie_sah(req)) { kirim_http(s, 401, "text/plain", NULL, "auth", 4); closesocket(s); return 0; }
-        sd_folder_khusus(jenis ? jenis + 6 : "unduh", folder, sizeof(folder));
+        char jenis[32] = "unduh";
+        const char *jenis_q = strstr(jalur, "jenis=");
+        if (!cookie_sah(req)) { kirim_http(s, 401, "text/plain", NULL, "auth", 4); tutup_klien(s); return 0; }
+        if (jenis_q) url_urai(jenis_q + 6, jenis, sizeof(jenis));
+        if (!jenis_folder_sah(jenis)) { kirim_http(s, 400, "text/plain", NULL, "jenis", 5); tutup_klien(s); return 0; }
+        sd_folder_khusus(jenis, folder, sizeof(folder));
         if (strcmp(metode, "GET") == 0 && strstr(jalur, "unduhnama=")) {
             char nama[200] = {0};
             char path[MAX_PATH];
             unsigned char *data = NULL;
             size_t ukuran = 0;
             const char *p = strstr(jalur, "unduhnama=");
-            strncpy(nama, p + 10, sizeof(nama) - 1);
-            if (!sd_nama_aman(nama)) { kirim_http(s, 400, "text/plain", NULL, "nama", 4); closesocket(s); return 0; }
+            url_urai(p + 10, nama, sizeof(nama));
+            if (!sd_nama_aman(nama)) { kirim_http(s, 400, "text/plain", NULL, "nama", 4); tutup_klien(s); return 0; }
             snprintf(path, sizeof(path), "%s\\%s", folder, nama);
             if (sd_baca_berkas(path, &data, &ukuran) == 0) {
                 kirim_http(s, 200, "application/octet-stream", NULL, (char *)data, (int)ukuran);
@@ -523,7 +825,7 @@ static DWORD WINAPI layani_klien(LPVOID arg)
             sd_daftar_berkas_json(folder, json, sizeof(json));
             kirim_http(s, 200, "application/json; charset=utf-8", NULL, json, (int)strlen(json));
         }
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
@@ -540,13 +842,25 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         const char *awal = strstr(req, "\r\n\r\n");
         if (!cookie_sah(req) || panjang <= 0 || panjang > 40 * 1024 * 1024 || !nama_h) {
             kirim_http(s, 400, "application/json", NULL, "{\"ok\":false}", 12);
-            closesocket(s);
+            tutup_klien(s);
             return 0;
         }
         while (nama_h[sudah] && nama_h[sudah] != '\r' && sudah < 199) { nama[sudah] = nama_h[sudah]; sudah++; }
+        nama[sudah] = 0;
         sudah = 0;
         if (jenis_h) while (jenis_h[sudah] && jenis_h[sudah] != '\r' && sudah < 31) { jenis[sudah] = jenis_h[sudah]; sudah++; }
+        jenis[sudah] = 0;
+        if (!sd_nama_aman(nama) || !jenis_folder_sah(jenis)) {
+            kirim_http(s, 400, "application/json", NULL, "{\"ok\":false}", 12);
+            tutup_klien(s);
+            return 0;
+        }
         data = (unsigned char *)malloc((size_t)panjang);
+        if (!data) {
+            kirim_http(s, 500, "application/json", NULL, "{\"ok\":false}", 12);
+            tutup_klien(s);
+            return 0;
+        }
         sudah = 0;
         if (awal) {
             awal += 4;
@@ -565,16 +879,18 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         else
             kirim_http(s, 400, "application/json", NULL, "{\"ok\":false}", 12);
         free(data);
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
     if (strcmp(jalur, "/api/qr") == 0) {
         unsigned char modul[64 * 64];
-        int sisi = sd_qr_buat(g_status->url_lan, modul, 64);
+        int sisi;
         char svg[24000];
         int x, y, pakai = 0;
-        if (sisi < 0) { kirim_http(s, 500, "text/plain", NULL, "qr", 2); closesocket(s); return 0; }
+        if (!cookie_sah(req)) { kirim_http(s, 401, "text/plain", NULL, "auth", 4); tutup_klien(s); return 0; }
+        sisi = sd_qr_buat(g_status->url_lan, modul, 64);
+        if (sisi < 0) { kirim_http(s, 500, "text/plain", NULL, "qr", 2); tutup_klien(s); return 0; }
         pakai += snprintf(svg + pakai, sizeof(svg) - (size_t)pakai,
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 %d %d' shape-rendering='crispEdges'>",
             sisi + 2, sisi + 2);
@@ -590,19 +906,27 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         }
         pakai += snprintf(svg + pakai, sizeof(svg) - (size_t)pakai, "</svg>");
         kirim_http(s, 200, "image/svg+xml", NULL, svg, pakai);
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
     if (strcmp(jalur, "/") == 0 || strcmp(jalur, "/index.html") == 0) {
         sajikan_berkas(s, cookie_sah(req) ? "penampil.html" : "masuk.html");
-        closesocket(s);
+        tutup_klien(s);
         return 0;
     }
 
-    if (jalur[0] == '/') sajikan_berkas(s, jalur + 1);
-    else kirim_http(s, 404, "text/plain", NULL, "tidak ada", 9);
-    closesocket(s);
+    if (jalur[0] == '/') {
+        const char *rel = jalur + 1;
+        if ((_stricmp(rel, "penampil.html") == 0 || _stricmp(rel, "penampil.js") == 0) && !cookie_sah(req)) {
+            kirim_http(s, 401, "text/plain", NULL, "perlu masuk", 11);
+        } else {
+            sajikan_berkas(s, rel);
+        }
+    } else {
+        kirim_http(s, 404, "text/plain", NULL, "tidak ada", 9);
+    }
+    tutup_klien(s);
     return 0;
 }
 
@@ -611,12 +935,23 @@ static DWORD WINAPI utas_dengar(LPVOID arg)
     (void)arg;
     while (g_jalan) {
         SOCKET k = accept(g_dengar, NULL, NULL);
+        HANDLE utas;
         if (k == INVALID_SOCKET) {
             if (!g_jalan) break;
             Sleep(20);
             continue;
         }
-        CloseHandle(CreateThread(NULL, 0, layani_klien, (LPVOID)(uintptr_t)k, 0, NULL));
+        if (InterlockedIncrement(&g_koneksi) > SD_MAKS_KONEKSI) {
+            InterlockedDecrement(&g_koneksi);
+            closesocket(k);
+            continue;
+        }
+        utas = CreateThread(NULL, 0, layani_klien, (LPVOID)(uintptr_t)k, 0, NULL);
+        if (!utas) {
+            tutup_klien(k);
+            continue;
+        }
+        CloseHandle(utas);
     }
     return 0;
 }
@@ -686,7 +1021,8 @@ int sd_peladen_mulai(SdPengaturan *pengaturan, SdStatusLangsung *status)
     addr.sin_port = htons((u_short)pengaturan->porto);
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
     if (bind(g_dengar, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
-        snprintf(status->pesan_galat, sizeof(status->pesan_galat), "Port %d sedang dipakai", pengaturan->porto);
+        snprintf(status->pesan_galat, sizeof(status->pesan_galat),
+                 "Port %d sedang dipakai. Tutup SnapDesk yang lain, lalu buka lagi.", pengaturan->porto);
         closesocket(g_dengar);
         return -1;
     }

@@ -1,0 +1,9 @@
+SnapDesk untuk Windows
+
+1. Buka snapdesk.exe
+2. Izinkan jaringan privat jika Windows Firewall bertanya
+3. Di HP atau komputer lain, buka alamat LAN yang tampil di panel
+4. Masukkan kode akses
+
+Jangan buka port ini ke internet publik.
+Untuk berhenti sepenuhnya, klik kanan ikon SnapDesk di baki, lalu Keluar.

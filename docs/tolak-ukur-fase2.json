@@ -1,0 +1,34 @@
+[
+  {
+    "kodek": "jpeg",
+    "gerak": false,
+    "fps": 0.25,
+    "mbps": 0.22,
+    "rata": 108336,
+    "video": 1
+  },
+  {
+    "kodek": "jpeg",
+    "gerak": true,
+    "fps": 16.25,
+    "mbps": 14.07,
+    "rata": 108264,
+    "video": 65
+  },
+  {
+    "kodek": "h264",
+    "gerak": false,
+    "fps": 0.25,
+    "mbps": 0.22,
+    "rata": 108209,
+    "video": 1
+  },
+  {
+    "kodek": "h264",
+    "gerak": true,
+    "fps": 15.5,
+    "mbps": 2.43,
+    "rata": 19627,
+    "video": 62
+  }
+]

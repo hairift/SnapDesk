@@ -12,6 +12,9 @@
   "labelLayar": "Layar",
   "modeTajam": "Tajam",
   "modeHemat": "Hemat",
+  "modeTeks": "Teks",
+  "modeSeimbang": "Seimbang",
+  "modeGerak": "Gerak",
   "audio": "Suara",
   "papanKlip": "Papan klip",
   "berkas": "Berkas",
@@ -29,5 +32,15 @@
   "unduh": "Unduh",
   "mengunggah": "Mengunggah",
   "unggahSelesai": "Unggahan selesai.",
-  "ketikTeks": "Ketik teks untuk dikirim ke host"
+  "ketikTeks": "Ketik teks untuk dikirim ke host",
+  "pengaturan": "Pengaturan",
+  "layarPenuh": "Layar penuh",
+  "menyambung": "Menyambung",
+  "tersambung": "Tersambung",
+  "kualitasBagus": "Bagus",
+  "kualitasSedang": "Sedang",
+  "kualitasLemah": "Lemah",
+  "hostMati": "Host tidak merespons. Mencoba lagi.",
+  "jaringanPutus": "Jaringan terputus. Mencoba lagi.",
+  "cobaLagiDalam": "Mencoba lagi dalam"
 }

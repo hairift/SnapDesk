@@ -114,8 +114,9 @@ int sd_muat_pengaturan(SdPengaturan *p)
     jalur_berkas_pengaturan(jalur, sizeof(jalur));
     f = fopen(jalur, "r");
     if (!f) {
-        sd_buat_kode_acak(p->kode_akses, 6);
+        sd_buat_kode_acak(p->kode_akses, 8);
         sd_buat_token(p->token_sesi, sizeof(p->token_sesi));
+        p->kode_waktu = (long)time(NULL);
         sd_simpan_pengaturan(p);
         return 0;
     }
@@ -132,10 +133,15 @@ int sd_muat_pengaturan(SdPengaturan *p)
         else if (strcmp(baris, "kendali") == 0) p->izinkan_kendali = atoi(nilai);
         else if (strcmp(baris, "kode") == 0) strncpy(p->kode_akses, nilai, sizeof(p->kode_akses) - 1);
         else if (strcmp(baris, "token") == 0) strncpy(p->token_sesi, nilai, sizeof(p->token_sesi) - 1);
+        else if (strcmp(baris, "kode_waktu") == 0) p->kode_waktu = atol(nilai);
     }
     fclose(f);
-    if (p->kode_akses[0] == 0) sd_buat_kode_acak(p->kode_akses, 6);
+    if (p->kode_akses[0] == 0) sd_buat_kode_acak(p->kode_akses, 8);
     if (p->token_sesi[0] == 0) sd_buat_token(p->token_sesi, sizeof(p->token_sesi));
+    if (p->kode_waktu <= 0) {
+        p->kode_waktu = (long)time(NULL);
+        sd_simpan_pengaturan(p);
+    }
     if (p->porto <= 0 || p->porto > 65535) p->porto = SNAPDESK_PORTO_BAWAAN;
     if (p->fps_target < 4) p->fps_target = 4;
     if (p->fps_target > 60) p->fps_target = 60;
@@ -157,6 +163,42 @@ int sd_simpan_pengaturan(const SdPengaturan *p)
     fprintf(f, "kendali=%d\n", p->izinkan_kendali);
     fprintf(f, "kode=%s\n", p->kode_akses);
     fprintf(f, "token=%s\n", p->token_sesi);
+    fprintf(f, "kode_waktu=%ld\n", p->kode_waktu);
     fclose(f);
     return 0;
+}
+
+int sd_banding_aman(const char *a, const char *b)
+{
+    size_t na, nb, n, i;
+    unsigned char beda;
+    if (!a || !b) return 0;
+    na = strlen(a);
+    nb = strlen(b);
+    n = na > nb ? na : nb;
+    beda = (unsigned char)(na ^ nb);
+    for (i = 0; i < n; i++) {
+        unsigned char ca = i < na ? (unsigned char)a[i] : 0;
+        unsigned char cb = i < nb ? (unsigned char)b[i] : 0;
+        if (ca >= 'a' && ca <= 'z') ca = (unsigned char)(ca - 32);
+        if (cb >= 'a' && cb <= 'z') cb = (unsigned char)(cb - 32);
+        beda |= (unsigned char)(ca ^ cb);
+    }
+    return beda == 0;
+}
+
+int sd_kode_masih_berlaku(const SdPengaturan *p)
+{
+    long sekarang;
+    if (!p || p->kode_waktu <= 0) return 0;
+    sekarang = (long)time(NULL);
+    return (sekarang - p->kode_waktu) <= (7 * 24 * 3600);
+}
+
+void sd_putar_rahasia(SdPengaturan *p)
+{
+    sd_buat_kode_acak(p->kode_akses, 8);
+    sd_buat_token(p->token_sesi, sizeof(p->token_sesi));
+    p->kode_waktu = (long)time(NULL);
+    sd_simpan_pengaturan(p);
 }

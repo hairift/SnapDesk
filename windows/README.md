@@ -4,11 +4,13 @@ Host Windows memakai C++ untuk panel, peladen, dan sesi. Inti bersama, tangkap l
 
 ## Bangun
 
-```powershell
-.\windows\bangun.ps1
+```text
+windows\bangun.cmd
+windows\paket.cmd
+windows\pasang.cmd
 ```
 
-Hasil ada di `keluaran\snapdesk.exe` bersama folder `web`.
+Hasil bangun ada di `keluaran\snapdesk.exe` bersama folder `web`. Paket portable ada di `keluaran\SnapDesk-windows-x64.zip`.
 
 ## Jalankan
 
@@ -22,4 +24,9 @@ Izinkan firewall Windows jika diminta, hanya untuk jaringan privat.
 keluaran\snapdesk.exe status
 keluaran\snapdesk.exe mulai
 keluaran\snapdesk.exe bangunkan AA-BB-CC-DD-EE-FF
+keluaran\snapdesk.exe putar
+keluaran\snapdesk.exe ukur-tangkap
+keluaran\snapdesk.exe ukur-h264
+keluaran\snapdesk.exe layar
+keluaran\snapdesk.exe autostart status
 ```

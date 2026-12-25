@@ -4,7 +4,7 @@
 
 # SnapDesk
 
-**Meja kerja yang bisa dibuka dari jauh.** Host native untuk Windows, Linux, dan macOS. Penampil cukup peramban, termasuk HP.
+**Meja kerja yang bisa dibuka dari jauh.** Host native untuk Windows. Penampil cukup peramban, termasuk HP.
 
 <sub>
 Bahasa Indonesia ·
@@ -21,23 +21,23 @@ Bahasa Indonesia ·
 
 SnapDesk memasang host di komputer yang ingin dikendalikan. Dari perangkat lain pada jaringan yang sama, buka alamat LAN, masukkan kode akses, lalu layar muncul di peramban.
 
+Host Windows sudah diuji di mesin pengembang. Host Linux dan macOS ada di repo, tetapi belum diuji di hardware.
+
+<br />
+
+## Mulai cepat untuk paket rilis
+
+Ikuti [docs/MULAI.md](docs/MULAI.md). Ringkasnya: ekstrak zip Windows, buka `snapdesk.exe`, lalu masuk dari peramban dengan kode akses.
+
+Pengembang yang ingin membangun dari sumber memakai [docs/PENGEMBANGAN.md](docs/PENGEMBANGAN.md).
+
 <br />
 
 ## Tolak ukur
 
-<div align="center">
-<img src="docs/aset/tolok.svg" width="900" alt="Tolak ukur SnapDesk pada mesin pengembang" />
-</div>
+Angka diukur pada 25 Desember 2026 di mesin `FIRA25`, Windows 10.0.22631, AMD Ryzen 5 3500U, RAM 6 GB, layar 1920x1080. Spek lengkap ada di [docs/MESIN.md](docs/MESIN.md). Ulangi dengan `python skrip/tolak_ukur.py` setelah host hidup.
 
-Angka diukur pada 25 Desember 2026 di Windows, host mengirim JPEG 1920x1080 lewat WebSocket. Rincian ada di [docs/TOLAK_UKUR.md](docs/TOLAK_UKUR.md). Ini hasil mesin ini, bukan klaim juara.
-
-| Ukuran | Nilai terukur |
-| --- | ---: |
-| Resolusi tangkap | 1920 x 1080 |
-| Bingkai diukur | 20 |
-| Durasi | 0.852 detik |
-| Laju | 23.49 bingkai/detik |
-| Ukuran JPEG rata-rata | 83560 byte |
+Pada layar diam, pengukuran terbaru mencatat 0.97 bingkai video/detik karena DXGI menahan bingkai yang tidak berubah. Saat tetikus digerakkan, FASE 2 mencatat JPEG 16.25 fps / 14.07 Mbps dan H.264 15.50 fps / 2.43 Mbps. Rincian ada di [docs/TOLAK_UKUR.md](docs/TOLAK_UKUR.md).
 
 <br />
 
@@ -49,32 +49,7 @@ Angka diukur pada 25 Desember 2026 di Windows, host mengirim JPEG 1920x1080 lewa
 
 <br />
 
-## Mulai cepat
-
-| Platform | Syarat | Cara |
-| :--- | :--- | :--- |
-| **Windows** | Windows 10/11 x64, Visual Studio 2022 | `.\windows\bangun.ps1` lalu `keluaran\snapdesk.exe` |
-| **Linux** | X11, gcc, libX11, libXtst | lihat [linux/README.md](linux/README.md) |
-| **macOS** | macOS 13+, Swift 5.9+ | lihat [macos/README.md](macos/README.md) |
-
-1. Bangun dan jalankan host.
-2. Catat alamat LAN dan kode akses di panel, atau dari `snapdesk status`.
-3. Di HP atau komputer lain pada jaringan yang sama, buka alamat itu dan masukkan kode.
-
-```text
-snapdesk status
-snapdesk mulai
-snapdesk bangunkan AA:BB:CC:DD:EE:FF
-snapdesk bantuan
-```
-
-<br />
-
 ## Perbandingan
-
-<div align="center">
-<img src="docs/aset/banding.svg" width="800" alt="Fitur SnapDesk yang sudah diuji" />
-</div>
 
 | | **SnapDesk** | TeamViewer | RustDesk | Chrome Remote Desktop |
 | :--- | :---: | :---: | :---: | :---: |
@@ -84,25 +59,22 @@ snapdesk bantuan
 | Host Windows yang diuji di repo ini | Ya | Ya | Ya | Ya |
 | Kontrol dari HP | Ya | Ya | Ya | Ya |
 | Papan klip dan berkas | Ya | Ya | Ya | Terbatas |
-| WebRTC / HEVC 120 fps | Belum | Tidak | Ya | Tidak |
+| H.264 prototipe | Ya | Tidak | Ya | Tidak |
+| WebRTC | Belum | Tidak | Ya | Tidak |
 | Tampilan virtual | Belum | Terbatas | Windows | Tidak |
 
-Tabel ini hanya menandai kemampuan yang ada di SnapDesk saat ini. Kolom produk lain mengikuti dokumentasi publik masing-masing, tanpa angka kinerja.
+Kolom produk lain mengikuti dokumentasi publik masing-masing, tanpa angka kinerja.
 
 <br />
 
 ## Di balik layar
 
-<div align="center">
-<img src="docs/aset/arsitektur.svg" width="900" alt="Tumpukan bahasa SnapDesk" />
-</div>
-
-- **Inti C**: pengaturan, SHA-1, JSON kecil, QR.
-- **Windows C++**: panel Win32, peladen sesi, masukan, papan klip, berkas, Wake-on-LAN. Tangkap layar WIC dan suara WASAPI tetap di C karena COM.
-- **macOS Swift**: peladen Network.framework, tangkap layar, masukan.
-- **Linux C**: X11 dan XTest.
+- **Inti C**: pengaturan, SHA-1 untuk jabat tangan WebSocket, JSON kecil, QR.
+- **Windows C++**: panel Win32, peladen sesi, masukan, papan klip, berkas, H.264 Media Foundation.
+- **Windows C**: tangkap DXGI/GDI, JPEG WIC, suara WASAPI.
+- **macOS Swift**: ada di repo, belum diuji di Mac.
+- **Linux C**: X11 dan XTest, Wayland belum ada, belum diuji di Linux.
 - **Penampil JavaScript**: masuk, kanvas, sentuh HP, 24 bahasa.
-- **Python dan PowerShell**: bangun, uji asap, tolak ukur.
 
 Port bawaan: `7455`.
 
@@ -118,10 +90,11 @@ Port bawaan: `7455`.
 
 ## Batas saat ini
 
-- Host yang diuji penuh di mesin pengembang adalah Windows 10/11 x64.
+- Host yang diuji penuh adalah Windows 10/11 x64.
 - Mode LAN memakai HTTP. Pakai hanya di jaringan tepercaya atau VPN.
-- Ctrl+Alt+Del tingkat SYSTEM belum ada.
-- Tampilan virtual dan buka kunci layar jarak jauh belum ada.
+- Linux masih X11. Wayland belum ada.
+- macOS belum diuji di hardware.
+- Ctrl+Alt+Del tingkat SYSTEM, tampilan virtual, dan buka kunci layar belum ada.
 
 ## Keamanan
 

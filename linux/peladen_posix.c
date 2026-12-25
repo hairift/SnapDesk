@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -17,6 +18,50 @@ static SdPengaturan *g_atur;
 static SdStatusLangsung *g_status;
 static int g_dengar = -1;
 static volatile int g_jalan = 0;
+
+static const char *cari_header(const char *req, const char *nama)
+{
+    const char *p = req;
+    const char *akhir = strstr(req, "\r\n\r\n");
+    size_t n = strlen(nama);
+    while (p && *p) {
+        if (akhir && p >= akhir) break;
+        if (strncasecmp(p, nama, n) == 0 && p[n] == ':') {
+            p += n + 1;
+            while (*p == ' ') p++;
+            return p;
+        }
+        p = strstr(p, "\r\n");
+        if (!p) break;
+        p += 2;
+    }
+    return NULL;
+}
+
+static int cookie_sah(const char *req)
+{
+    const char *c = cari_header(req, "Cookie");
+    char nilai[80];
+    int i = 0;
+    const char *p;
+    if (!c || !g_atur) return 0;
+    p = c;
+    c = NULL;
+    while (p && *p && *p != '\r') {
+        while (*p == ' ') p++;
+        if (strncmp(p, "snapdesk=", 9) == 0) { c = p; break; }
+        p = strchr(p, ';');
+        if (p) p++;
+    }
+    if (!c) return 0;
+    c += 9;
+    while (c[i] && c[i] != ';' && c[i] != '\r' && i < 79) {
+        nilai[i] = c[i];
+        i++;
+    }
+    nilai[i] = 0;
+    return sd_banding_aman(nilai, g_atur->token_sesi);
+}
 
 static void kirim_semua(int s, const char *data, int n)
 {
@@ -72,7 +117,7 @@ static void *layani(void *arg)
         unsigned char *bgra, *jpeg = NULL;
         size_t ukuran = 0;
         int lebar, tinggi, langkah;
-        if (!k) { close(s); return NULL; }
+        if (!cookie_sah(req) || !k) { close(s); return NULL; }
         k += 18;
         while (*k == ' ') k++;
         while (k[i] && k[i] != '\r' && i < 79) { kunci[i] = k[i]; i++; }
@@ -109,7 +154,7 @@ static void *layani(void *arg)
         char *tubuh = strstr(req, "\r\n\r\n");
         char kode[32] = {0};
         if (tubuh) sd_json_teks(tubuh + 4, "kode", kode, sizeof(kode));
-        if (strcmp(kode, g_atur->kode_akses) == 0) {
+        if (sd_kode_masih_berlaku(g_atur) && sd_banding_aman(kode, g_atur->kode_akses)) {
             char jawab[256];
             int h = snprintf(jawab, sizeof(jawab),
                 "HTTP/1.1 200 OK\r\nSet-Cookie: snapdesk=%s; HttpOnly; Path=/\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}",
@@ -123,7 +168,7 @@ static void *layani(void *arg)
     }
 
     if (strcmp(jalur, "/") == 0) {
-        const char *html = strstr(req, g_atur->token_sesi) ? "penampil.html" : "masuk.html";
+        const char *html = cookie_sah(req) ? "penampil.html" : "masuk.html";
         char path[512];
         FILE *f;
         long ukuran;
@@ -146,7 +191,16 @@ static void *layani(void *arg)
         FILE *f;
         long ukuran;
         char *isi;
-        snprintf(path, sizeof(path), "web/%s", jalur[0] == '/' ? jalur + 1 : jalur);
+        {
+            const char *rel = jalur[0] == '/' ? jalur + 1 : jalur;
+            if (strstr(rel, "..")) { kirim_http(s, 404, "text/plain", "hilang", 6); close(s); return NULL; }
+            if ((strcmp(rel, "penampil.html") == 0 || strcmp(rel, "penampil.js") == 0) && !cookie_sah(req)) {
+                kirim_http(s, 401, "text/plain", "auth", 4);
+                close(s);
+                return NULL;
+            }
+            snprintf(path, sizeof(path), "web/%s", rel);
+        }
         f = fopen(path, "rb");
         if (!f) { kirim_http(s, 404, "text/plain", "hilang", 6); close(s); return NULL; }
         fseek(f, 0, SEEK_END); ukuran = ftell(f); fseek(f, 0, SEEK_SET);

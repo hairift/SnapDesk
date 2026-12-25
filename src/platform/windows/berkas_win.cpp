@@ -8,11 +8,33 @@
 #include <string.h>
 #include <ctype.h>
 
+static int nama_perangkat(const char *nama)
+{
+    char dasar[16];
+    int i = 0;
+    while (nama[i] && nama[i] != '.' && i < 15) {
+        char c = nama[i];
+        if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+        dasar[i++] = c;
+    }
+    dasar[i] = 0;
+    if (strcmp(dasar, "CON") == 0 || strcmp(dasar, "PRN") == 0 ||
+        strcmp(dasar, "AUX") == 0 || strcmp(dasar, "NUL") == 0) return 1;
+    if ((strncmp(dasar, "COM", 3) == 0 || strncmp(dasar, "LPT", 3) == 0) &&
+        dasar[3] >= '1' && dasar[3] <= '9' && dasar[4] == 0) return 1;
+    return 0;
+}
+
 int sd_nama_aman(const char *nama)
 {
     const unsigned char *p;
     if (!nama || !nama[0]) return 0;
+    if (strlen(nama) > 180) return 0;
     if (strstr(nama, "..") || strchr(nama, '/') || strchr(nama, '\\') || strchr(nama, ':')) return 0;
+    if (strchr(nama, '<') || strchr(nama, '>') || strchr(nama, '"') || strchr(nama, '|') ||
+        strchr(nama, '?') || strchr(nama, '*')) return 0;
+    if (nama[0] == '.' || nama[strlen(nama) - 1] == '.' || nama[strlen(nama) - 1] == ' ') return 0;
+    if (nama_perangkat(nama)) return 0;
     for (p = (const unsigned char *)nama; *p; p++) {
         if (*p < 32) return 0;
     }
@@ -70,10 +92,19 @@ int sd_daftar_berkas_json(const char *folder, char *keluar, size_t ukuran)
         do {
             if (strcmp(data.cFileName, ".") == 0 || strcmp(data.cFileName, "..") == 0) continue;
             if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-            if (!pertama) pakai += (size_t)snprintf(keluar + pakai, ukuran - pakai, ",");
-            pertama = 0;
-            pakai += (size_t)snprintf(keluar + pakai, ukuran - pakai,
-                "{\"nama\":\"%s\",\"ukuran\":%lu}", data.cFileName, data.nFileSizeLow);
+            {
+                char nama_aman[520];
+                size_t i = 0, o = 0;
+                while (data.cFileName[i] && o + 2 < sizeof(nama_aman)) {
+                    if (data.cFileName[i] == '\\' || data.cFileName[i] == '"') nama_aman[o++] = '\\';
+                    nama_aman[o++] = data.cFileName[i++];
+                }
+                nama_aman[o] = 0;
+                if (!pertama) pakai += (size_t)snprintf(keluar + pakai, ukuran - pakai, ",");
+                pertama = 0;
+                pakai += (size_t)snprintf(keluar + pakai, ukuran - pakai,
+                    "{\"nama\":\"%s\",\"ukuran\":%lu}", nama_aman, data.nFileSizeLow);
+            }
             if (pakai + 80 >= ukuran) break;
         } while (FindNextFileA(cari, &data));
         FindClose(cari);

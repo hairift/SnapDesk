@@ -19,7 +19,7 @@ formulir.addEventListener("submit", async (acara) => {
       pesan.textContent = teks("kodeSalah");
       return;
     }
-    location.reload();
+    location.href = "/";
   } catch (galat) {
     pesan.textContent = teks("gagalJaringan");
   }

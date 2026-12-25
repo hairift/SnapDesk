@@ -18,7 +18,11 @@
 #define ID_BUKA 103
 #define ID_BANGUN 104
 #define ID_KELUAR 105
+#define ID_AUTOSTART 106
 #define ID_TRAY 200
+#define ID_TRAY_TAMPIL 201
+#define ID_TRAY_BUKA 202
+#define ID_TRAY_KELUAR 203
 #define WM_TRAY (WM_APP + 1)
 
 static SdPengaturan *g_atur;
@@ -83,13 +87,16 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
     switch (pesan) {
     case WM_CREATE: {
         CreateWindowA("BUTTON", "Salin URL", WS_CHILD | WS_VISIBLE,
-                      28, 430, 120, 36, hwnd, (HMENU)ID_SALIN, NULL, NULL);
+                      28, 322, 120, 32, hwnd, (HMENU)ID_SALIN, NULL, NULL);
         CreateWindowA("BUTTON", "Buka penampil", WS_CHILD | WS_VISIBLE,
-                      156, 430, 140, 36, hwnd, (HMENU)ID_BUKA, NULL, NULL);
+                      156, 322, 140, 32, hwnd, (HMENU)ID_BUKA, NULL, NULL);
         CreateWindowA("BUTTON", "Wake-on-LAN", WS_CHILD | WS_VISIBLE,
-                      304, 430, 120, 36, hwnd, (HMENU)ID_BANGUN, NULL, NULL);
+                      304, 322, 120, 32, hwnd, (HMENU)ID_BANGUN, NULL, NULL);
         CreateWindowA("BUTTON", "Keluar", WS_CHILD | WS_VISIBLE,
-                      432, 430, 100, 36, hwnd, (HMENU)ID_KELUAR, NULL, NULL);
+                      432, 322, 100, 32, hwnd, (HMENU)ID_KELUAR, NULL, NULL);
+        CreateWindowA("BUTTON", "Jalankan saat Windows mulai", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
+                      28, 292, 250, 24, hwnd, (HMENU)ID_AUTOSTART, NULL, NULL);
+        CheckDlgButton(hwnd, ID_AUTOSTART, sd_autostart_baca() ? BST_CHECKED : BST_UNCHECKED);
         SetTimer(hwnd, 1, 1000, NULL);
         return 0;
     }
@@ -116,6 +123,14 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             if (sd_bangunkan(mac) == 0) MessageBoxA(hwnd, "Paket bangun dikirim ke siaran LAN.", "SnapDesk", MB_OK);
             else MessageBoxA(hwnd, "Salin alamat MAC ke papan klip, lalu tekan Wake-on-LAN lagi.", "SnapDesk", MB_OK);
         } else if (LOWORD(w) == ID_KELUAR) DestroyWindow(hwnd);
+        else if (LOWORD(w) == ID_AUTOSTART) {
+            sd_autostart_tulis(IsDlgButtonChecked(hwnd, ID_AUTOSTART) == BST_CHECKED);
+        } else if (LOWORD(w) == ID_TRAY_TAMPIL) {
+            ShowWindow(hwnd, SW_RESTORE);
+            SetForegroundWindow(hwnd);
+        } else if (LOWORD(w) == ID_TRAY_BUKA) {
+            ShellExecuteA(hwnd, "open", g_status->url_lokal, NULL, NULL, SW_SHOWNORMAL);
+        } else if (LOWORD(w) == ID_TRAY_KELUAR) DestroyWindow(hwnd);
         return 0;
     case WM_PAINT: {
         PAINTSTRUCT ps;
@@ -149,13 +164,13 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
                  g_status->klien_aktif, g_status->fps_terukur, g_status->lebar, g_status->tinggi);
         TextOutA(hdc, 270, 250, baris, (int)strlen(baris));
         {
-            RECT teks1 = {270, 278, 620, 318};
-            RECT teks2 = {270, 318, 620, 358};
+            RECT teks1 = {270, 268, 620, 288};
+            RECT teks2 = {270, 288, 620, 308};
             DrawTextA(hdc, "Pakai kode ini di HP atau komputer lain.", -1, &teks1, DT_LEFT | DT_WORDBREAK);
             DrawTextA(hdc, "Jangan buka port ini ke internet publik.", -1, &teks2, DT_LEFT | DT_WORDBREAK);
         }
         snprintf(baris, sizeof(baris), "Versi %s", SNAPDESK_VERSI);
-        TextOutA(hdc, 28, 400, baris, (int)strlen(baris));
+        TextOutA(hdc, 430, 22, baris, (int)strlen(baris));
         DeleteObject(kertas);
         EndPaint(hwnd, &ps);
         return 0;
@@ -164,6 +179,16 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         if (l == WM_LBUTTONUP) {
             ShowWindow(hwnd, SW_RESTORE);
             SetForegroundWindow(hwnd);
+        } else if (l == WM_RBUTTONUP) {
+            HMENU menu = CreatePopupMenu();
+            POINT titik;
+            AppendMenuA(menu, MF_STRING, ID_TRAY_TAMPIL, "Tampilkan panel");
+            AppendMenuA(menu, MF_STRING, ID_TRAY_BUKA, "Buka penampil");
+            AppendMenuA(menu, MF_STRING, ID_TRAY_KELUAR, "Keluar");
+            GetCursorPos(&titik);
+            SetForegroundWindow(hwnd);
+            TrackPopupMenu(menu, TPM_RIGHTBUTTON, titik.x, titik.y, 0, hwnd, NULL);
+            DestroyMenu(menu);
         }
         return 0;
     case WM_CLOSE:
@@ -185,7 +210,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     HICON ikon;
     g_atur = pengaturan;
     g_status = status;
-    SetProcessDPIAware();
+    sd_dpi_siapkan();
     muat_qr();
 
     g_judul = CreateFontA(28, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,
@@ -208,7 +233,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
 
     g_jendela = CreateWindowA("SnapDeskPanel", "SnapDesk",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-        CW_USEDEFAULT, CW_USEDEFAULT, 680, 680,
+        CW_USEDEFAULT, CW_USEDEFAULT, 720, 500,
         NULL, NULL, kelas.hInstance, NULL);
 
     memset(&g_baki, 0, sizeof(g_baki));
