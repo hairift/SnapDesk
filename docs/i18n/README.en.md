@@ -21,7 +21,7 @@ Developers who want to build from source should use [docs/PENGEMBANGAN.md](../PE
 ## Demo
 
 <div align="center">
-<img src="../aset/demo-desktop.gif" width="720" alt="SnapDesk demo on the desktop: host panel, a note, and the viewer" />
+<img src="../aset/demo-gerak.gif" width="720" alt="SnapDesk demo: typing a note on the desktop and seeing it in the viewer" />
 </div>
 
 ## Benchmarks
