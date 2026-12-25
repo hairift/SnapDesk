@@ -18,6 +18,12 @@ Follow [docs/MULAI.md](../MULAI.md). In short: extract the Windows zip, open `sn
 
 Developers who want to build from source should use [docs/PENGEMBANGAN.md](../PENGEMBANGAN.md).
 
+## Demo
+
+<div align="center">
+<img src="../aset/demo-desktop.gif" width="720" alt="SnapDesk demo on the desktop: host panel, a note, and the viewer" />
+</div>
+
 ## Benchmarks
 
 Numbers were measured on 25 December 2026 on `FIRA25`, Windows 10.0.22631, AMD Ryzen 5 3500U, 6 GB RAM, 1920x1080 display. Full specs are in [docs/MESIN.md](../MESIN.md). Repeat with `python skrip/tolak_ukur.py` after the host is running.

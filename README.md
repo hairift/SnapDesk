@@ -41,10 +41,10 @@ Pada layar diam, pengukuran terbaru mencatat 0.97 bingkai video/detik karena DXG
 
 <br />
 
-## Cuplikan bergerak
+## Demo
 
 <div align="center">
-<img src="docs/aset/demo.gif" width="720" alt="Animasi panel SnapDesk, halaman masuk, dan penampil" />
+<img src="docs/aset/demo-desktop.gif" width="720" alt="Demo SnapDesk di desktop: panel host, catatan, dan penampil" />
 </div>
 
 <br />

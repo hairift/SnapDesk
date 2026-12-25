@@ -5,7 +5,7 @@
 - WebRTC LAN untuk video H.264, dengan cadangan WebSocket
 - Layar virtual 1280x720 yang bisa dipilih di penampil
 - Paket rilis Windows diuji ulang dari zip
-- Cuplikan bergerak diperbarui
+- Demo desktop diperbarui
 
 ## 0.1.7 (2026-12-25)
 
