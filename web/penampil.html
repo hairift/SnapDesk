@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Penampil SnapDesk</title>
+  <link rel="icon" href="aset/ikon-32.png">
+  <link rel="manifest" href="snapdesk.webmanifest">
+  <link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+  <div class="penampil">
+    <header class="bilah">
+      <div class="merek-kecil">
+        <img src="aset/ikon-32.png" width="28" height="28" alt="">
+        <span>SnapDesk</span>
+      </div>
+      <label class="sr-only" for="pilih-layar" data-i18n="labelLayar">Layar</label>
+      <select id="pilih-layar"></select>
+      <button type="button" id="tombol-mode" data-i18n="modeTajam">Tajam</button>
+      <button type="button" id="tombol-audio" aria-pressed="true" data-i18n="audio">Suara</button>
+      <button type="button" id="tombol-papan" data-i18n="papanKlip">Papan klip</button>
+      <button type="button" id="tombol-berkas" data-i18n="berkas">Berkas</button>
+      <button type="button" id="tombol-tema" data-i18n="tema">Tema</button>
+      <button type="button" id="tombol-cad" data-i18n="tugas">Pengelola tugas</button>
+    </header>
+    <main class="panggung" id="panggung">
+      <canvas id="kanvas" width="1280" height="720"></canvas>
+      <div class="status-muat" id="status-muat" data-i18n="memuat">Menghubungkan ke meja...</div>
+      <div class="status-galat" id="status-galat" hidden></div>
+      <div class="status-kosong" id="status-kosong" hidden data-i18n="kosong">Belum ada bingkai. Pastikan host SnapDesk sedang berjalan.</div>
+    </main>
+    <nav class="dermaga" aria-label="Kontrol sentuh">
+      <button type="button" id="sentuh-kiri">Klik</button>
+      <button type="button" id="sentuh-kanan">Kanan</button>
+      <button type="button" id="sentuh-seret">Seret</button>
+      <button type="button" id="sentuh-papan">Ketik</button>
+      <button type="button" id="sentuh-atas">Geser</button>
+    </nav>
+  </div>
+
+  <aside class="laci" id="laci-papan">
+    <h2 data-i18n="papanKlip">Papan klip</h2>
+    <label for="isi-papan" data-i18n="isiPapan">Teks di komputer jauh</label>
+    <input id="isi-papan" type="text">
+    <button class="tombol tombol-utama" type="button" id="kirim-papan" data-i18n="kirimPapan">Kirim ke host</button>
+    <button class="tombol" type="button" id="ambil-papan" data-i18n="ambilPapan">Ambil dari host</button>
+  </aside>
+
+  <aside class="laci" id="laci-berkas">
+    <h2 data-i18n="berkas">Berkas</h2>
+    <label for="jenis-folder" data-i18n="folderTujuan">Folder tujuan</label>
+    <select id="jenis-folder">
+      <option value="unduh">Downloads</option>
+      <option value="desktop">Desktop</option>
+    </select>
+    <label for="pilih-berkas" data-i18n="unggah">Unggah berkas</label>
+    <input id="pilih-berkas" type="file" multiple>
+    <ul class="daftar-berkas" id="daftar-berkas"></ul>
+    <p id="status-berkas"></p>
+  </aside>
+
+  <input id="ketik-lunak" type="text" hidden>
+  <script src="i18n.js"></script>
+  <script src="penampil.js"></script>
+</body>
+</html>

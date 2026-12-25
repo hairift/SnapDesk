@@ -1,0 +1,10 @@
+{
+  "mesin": "FIRA25",
+  "lebar": 1920,
+  "tinggi": 1080,
+  "bingkai": 20,
+  "detik": 0.893,
+  "fps": 22.39,
+  "jpeg_rata_byte": 122675,
+  "catatan": "Diukur di mesin pengembang saat host Windows mengirim JPEG lewat WebSocket. Bukan perbandingan dengan produk lain."
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk ke SnapDesk</title>
+  <link rel="icon" href="aset/ikon-32.png">
+  <link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+  <main class="lembar">
+    <section class="sisi-merek">
+      <div>
+        <div class="merek">
+          <img src="aset/ikon-180.png" width="56" height="56" alt="Logo SnapDesk">
+          <div>
+            <h1>SnapDesk</h1>
+            <p data-i18n="tagline">Meja kerja yang bisa dibuka dari jauh</p>
+          </div>
+        </div>
+      </div>
+      <p class="catatan-kaki" data-i18n="catatanLan">Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.</p>
+    </section>
+    <section class="sisi-masuk">
+      <form class="kartu-masuk" id="formulir-masuk">
+        <h2 data-i18n="judulMasuk">Masukkan kode akses</h2>
+        <p data-i18n="bantuanMasuk">Kode ada di panel SnapDesk pada komputer yang dikendalikan.</p>
+        <label for="kode" data-i18n="labelKode">Kode akses</label>
+        <input id="kode" name="kode" type="text" inputmode="text" autocomplete="one-time-code" maxlength="12" required>
+        <button class="tombol tombol-utama" type="submit" data-i18n="tombolMasuk">Buka meja</button>
+        <p class="pesan-galat" id="pesan-galat" role="alert"></p>
+        <p>
+          <label for="bahasa" data-i18n="labelBahasa">Bahasa</label>
+          <select id="bahasa"></select>
+        </p>
+      </form>
+    </section>
+  </main>
+  <script src="i18n.js"></script>
+  <script src="masuk.js"></script>
+</body>
+</html>

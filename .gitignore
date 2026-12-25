@@ -1,0 +1,12 @@
+keluaran/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.log
+.vs/
+__pycache__/
+*.pyc
+tailremote-main/
+tailremote-main.zip
+docs/ssan/daftar-unduh.png
