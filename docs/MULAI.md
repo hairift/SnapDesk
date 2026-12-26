@@ -1,20 +1,35 @@
-# Mulai cepat SnapDesk
+# Membuka komputer dari HP
 
-Panduan ini untuk orang yang sudah punya paket rilis. Tidak perlu Visual Studio.
+## Siapkan Windows
 
-## Windows
+1. Unduh [ZIP Windows x64 dan checksum](https://github.com/hairift/SnapDesk/releases/latest) ke folder yang sama. Jalankan perintah berikut di PowerShell dari folder unduhan.
 
-1. Unduh `SnapDesk-windows-x64.zip` dan berkas `.sha256`.
-2. Cocokkan checksum SHA256.
-3. Ekstrak zip, lalu buka `snapdesk.exe`.
-4. Jika Windows Firewall bertanya, izinkan jaringan privat saja.
-5. Catat alamat LAN dan kode akses di panel.
-6. Di HP atau komputer lain pada jaringan yang sama, buka alamat itu dan masukkan kode.
+   ```powershell
+   $aktual = (Get-FileHash .\SnapDesk-windows-x64.zip -Algorithm SHA256).Hash
+   $acuan = (Get-Content .\SnapDesk-windows-x64.zip.sha256 -Raw).Split(' ')[0]
+   if ($aktual -ne $acuan) { throw "Checksum berbeda. Unduh ulang paket." }
+   ```
 
-Paket portable tidak memasang apa pun. Untuk pintasan menu Mulai, jalankan `windows\pasang.cmd` dari salinan repo, atau salin folder hasil ekstrak lalu buat pintasan sendiri.
+2. Ekstrak seluruh ZIP ke folder baru. Buka `snapdesk.exe`. Izinkan Windows Firewall hanya untuk jaringan privat.
+3. Pindai QR dari HP yang tersambung ke LAN yang sama. Alternatifnya, ketik alamat panel lengkap dengan `http://` dan nomor port.
+4. Ketik delapan karakter yang sedang tampil. Pilih **Buka meja**.
 
-Jangan buka port 7455 ke internet publik.
+![Panel Windows dengan alamat dan kode fiktif](ssan/panel.png)
 
-## Linux dan macOS
+Kode berganti setiap menit selama panel berjalan. **Ganti kode** memperbaruinya lebih awal. Sesi yang sudah masuk tetap memiliki akses. Untuk menghentikan semua koneksi dan mencabut token lama, pilih **Keluar**, jalankan `.\snapdesk.exe putar` di PowerShell, lalu buka kembali aplikasi.
 
-Host Linux dan macOS belum diuji di hardware pada rilis ini. Jangan pakai sebagai satu-satunya jalan sebelum diuji di mesin itu.
+## Uji di komputer sendiri
+
+Tutup host yang sedang berjalan melalui menu baki. Jalankan `.\snapdesk.exe lokal` dari folder hasil ekstrak. Klik **Buka penampil** dan masukkan kode panel. Alamat `127.0.0.1` hanya berlaku di komputer itu. Mode ini memakai WebSocket dengan kode dan token sementara. Menutup aplikasi mengakhiri sesi lokal.
+
+## Jika sambungan gagal
+
+| Gejala | Langkah |
+| --- | --- |
+| HP tidak bisa membuka halaman | Periksa alamat LAN dan port. Wi-Fi tamu dapat memisahkan perangkat. Pastikan Anda tidak menjalankan mode lokal. |
+| Kode ditolak | Periksa hitung mundur dan gunakan kode terbaru. Setelah lima kegagalan, tunggu 15 detik. |
+| Halaman tanpa gaya atau ikon | Ekstrak ulang ZIP dan pastikan folder `web` tetap berada di samping `snapdesk.exe`. |
+| Video diam | Gerakkan tetikus. Host dapat menahan bingkai yang tidak berubah. Bila koneksi lambat, coba mode Gerak. |
+| Panel menghilang | Klik ikon SnapDesk di baki Windows. Tombol × menyembunyikan panel. Pilih **Keluar** untuk berhenti. |
+
+Jangan buka port 7455 ke internet. Lihat [batas keamanan](../SECURITY.md) sebelum berbagi akses dan [galeri penampil](GALERI.md) untuk kontrol sesi.

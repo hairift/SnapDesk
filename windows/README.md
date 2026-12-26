@@ -21,6 +21,7 @@ Izinkan firewall Windows jika diminta, hanya untuk jaringan privat.
 ## CLI
 
 ```text
+keluaran\snapdesk.exe lokal
 keluaran\snapdesk.exe status
 keluaran\snapdesk.exe mulai
 keluaran\snapdesk.exe bangunkan AA-BB-CC-DD-EE-FF

@@ -1,9 +1,13 @@
-SnapDesk untuk Windows
+SnapDesk untuk Windows x64
 
-1. Buka snapdesk.exe
-2. Izinkan jaringan privat jika Windows Firewall bertanya
-3. Di HP atau komputer lain, buka alamat LAN yang tampil di panel
-4. Masukkan kode akses
+1. Ekstrak semua berkas. Pertahankan folder web di samping snapdesk.exe.
+2. Buka snapdesk.exe. Izinkan firewall hanya pada jaringan privat.
+3. Pindai QR atau ketik alamat LAN di peramban perangkat lain.
+4. Masukkan kode yang tampil di panel. Kode berganti setiap menit.
 
-Jangan buka port ini ke internet publik.
-Untuk berhenti sepenuhnya, klik kanan ikon SnapDesk di baki, lalu Keluar.
+Ganti kode tidak memutus sesi aktif. Pilih Keluar untuk menghentikan host.
+Tombol X hanya menyembunyikan panel ke baki Windows.
+Untuk mencoba di satu komputer, jalankan .\snapdesk.exe lokal di PowerShell.
+
+HTTP bawaan tidak terenkripsi. Jangan buka port 7455 ke internet publik.
+Panduan dan kode sumber tersedia di https://github.com/hairift/SnapDesk

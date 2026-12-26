@@ -1,5 +1,14 @@
 # Catatan rilis SnapDesk
 
+## 0.3.0 (2026-12-26)
+
+- Panel Windows menambahkan **Ganti kode** dan memperbaiki ketajaman QR pada layar berskala tinggi.
+- Perintah `snapdesk lokal` membuka sesi sementara di 127.0.0.1 tanpa menyimpan kode atau token.
+- Logo vektor, panel, halaman masuk, dan penampil memakai palet toska. Bilah alat terpisah dari kanvas.
+- Perbaikan fokus papan ketik, unggahan gagal, perpindahan folder, serta audio dan kursor saat video WebRTC aktif.
+- Pencarian toolset Windows memakai vswhere. Build X11 menyertakan definisi tombol. CI Windows menjalankan pengujian JSON.
+- [Galeri](docs/GALERI.md) memuat sembilan tangkapan layar dan tiga GIF baru. README menyertakan perbandingan bersumber, diagram sesi dan grafik pengukuran historis.
+
 ## 0.2.2 (2026-12-25)
 
 - GIF demo direkam ulang lewat penampil penuh 960×600 (~48 bingkai): ketik jarak jauh, laci, layar virtual, seret mouse, Kalkulator

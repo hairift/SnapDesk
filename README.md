@@ -1,109 +1,82 @@
 <div align="center">
 
-<img src="docs/aset/logo.png" width="88" height="88" alt="Logo SnapDesk" />
+<img src="docs/aset/logo.png" width="84" height="84" alt="">
 
 # SnapDesk
 
-**Meja kerja yang bisa dibuka dari jauh.** Host native untuk Windows. Penampil cukup peramban, termasuk HP.
+Kendalikan PC Windows dari peramban HP atau laptop di jaringan yang sama.
 
-<sub>
-Bahasa Indonesia ·
-<a href="docs/i18n/README.en.md">English</a>
-</sub>
+**[Unduh untuk Windows x64](https://github.com/hairift/SnapDesk/releases/latest/download/SnapDesk-windows-x64.zip)** · [Panduan](docs/MULAI.md) · [Galeri](docs/GALERI.md) · [Perbandingan](#perbandingan) · [English](docs/i18n/README.en.md)
 
-<br /><br />
+[![CI](https://github.com/hairift/SnapDesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hairift/SnapDesk/actions/workflows/ci.yml)
+[![Rilis](https://img.shields.io/github/v/release/hairift/SnapDesk?color=00675f&label=rilis)](https://github.com/hairift/SnapDesk/releases/latest)
+[![Lisensi AGPL-3.0](https://img.shields.io/badge/lisensi-AGPL--3.0-00675f)](LICENSE)
 
-<img src="docs/aset/hero.svg" width="900" alt="Alur SnapDesk dari host ke penampil" />
+<img src="docs/aset/masuk.gif" width="960" alt="Masukkan kode dari panel untuk membuka presentasi contoh di penampil SnapDesk">
+
+<sub>Demo antarmuka dengan data simulasi. Lihat juga [kontrol sesi](docs/aset/kontrol.gif) dan [pergantian slide](docs/aset/presentasi.gif).</sub>
 
 </div>
 
-<br />
+## Sambungan pertama
 
-SnapDesk memasang host di komputer yang ingin dikendalikan. Dari perangkat lain pada jaringan yang sama, buka alamat LAN, masukkan kode akses, lalu layar muncul di peramban.
+1. Ekstrak [paket portable](https://github.com/hairift/SnapDesk/releases/latest) dan jalankan `snapdesk.exe`. Biarkan folder `web` di samping program.
+2. Sambungkan HP ke jaringan privat yang sama. Pindai QR di panel Windows atau ketik alamat LAN yang tertera.
+3. Masukkan kode delapan karakter dan pilih **Buka meja**. Kode di panel berganti setiap 60 detik. **Ganti kode** memperbaruinya seketika tanpa memutus sesi aktif.
 
-Host Windows sudah diuji di mesin pengembang. Host Linux dan macOS ada di repo, tetapi belum diuji di hardware.
+> [!IMPORTANT]
+> Gunakan LAN tepercaya atau VPN. HTTP bawaan tidak mengenkripsi lalu lintas. Jangan teruskan port 7455 ke internet. Untuk menghentikan host, pilih **Keluar**. Tombol × hanya menyembunyikan panel ke baki Windows.
 
-<br />
+Ingin mencoba di satu PC? Jalankan `.\snapdesk.exe lokal` dari PowerShell dan pilih **Buka penampil**. Mode ini hanya menerima koneksi melalui `127.0.0.1` dan membuat kode serta token sementara.
 
-## Mulai cepat untuk paket rilis
+## Saat terhubung
 
-Ikuti [docs/MULAI.md](docs/MULAI.md). Ringkasnya: ekstrak zip Windows, buka `snapdesk.exe`, lalu masuk dari peramban dengan kode akses.
+| Panel Windows | Penampil di HP |
+| --- | --- |
+| ![Panel dengan QR dan kode contoh](docs/ssan/panel.png) | ![Penampil dengan tombol klik, seret dan ketik](docs/ssan/penampil-hp.png) |
 
-Pengembang yang ingin membangun dari sumber memakai [docs/PENGEMBANGAN.md](docs/PENGEMBANGAN.md).
+- **Presentasi** — pilih layar, gunakan mode Teks untuk membaca dokumen, atau pindah ke Gerak untuk konten bergerak.
+- **Kendali sentuh** — gunakan tombol klik kanan, seret, dan ketik dari HP. Di komputer, klik kanvas untuk kembali mengendalikan host setelah memakai bilah alat.
+- **Pertukaran data** — kirim teks melalui papan klip dan pindahkan berkas ke Downloads atau Desktop. Batas unggahan Windows 40 MiB.
+- **Pemantauan sesi** — periksa resolusi, laju bingkai, laju data, dan waktu bolak-balik ping di bilah atas.
 
-<br />
-
-## Tolak ukur
-
-Angka diukur pada 25 Desember 2026 di mesin `FIRA25`, Windows 10.0.22631, AMD Ryzen 5 3500U, RAM 6 GB, layar 1920x1080. Spek lengkap ada di [docs/MESIN.md](docs/MESIN.md). Ulangi dengan `python skrip/tolak_ukur.py` setelah host hidup.
-
-Pada layar diam, pengukuran terbaru mencatat 0.97 bingkai video/detik karena DXGI menahan bingkai yang tidak berubah. Saat tetikus digerakkan, FASE 2 mencatat JPEG 16.25 fps / 14.07 Mbps dan H.264 15.50 fps / 2.43 Mbps. Rincian ada di [docs/TOLAK_UKUR.md](docs/TOLAK_UKUR.md).
-
-<br />
-
-## Demo
-
-<div align="center">
-<img src="docs/aset/demo-gerak.gif" width="960" alt="Demo SnapDesk: mengetik dari penampil, laci papan klip & berkas, ganti layar virtual, dan kendali mouse jarak jauh" />
-</div>
-
-<br />
+[Semua tangkapan layar dan GIF](docs/GALERI.md) · [Pemecahan masalah](docs/MULAI.md#jika-sambungan-gagal)
 
 ## Perbandingan
 
-| | **SnapDesk** | TeamViewer | RustDesk | Chrome Remote Desktop |
-| :--- | :---: | :---: | :---: | :---: |
-| Penampil peramban | Ya | Berbayar / akun | Sebagian | Ya |
-| Tanpa akun vendor | Ya | Tidak | Ya jika self-host | Tidak |
-| Kode sumber AGPL-3.0 | Ya | Tidak | Ya | Tidak |
-| Host Windows yang diuji di repo ini | Ya | Ya | Ya | Ya |
-| Kontrol dari HP | Ya | Ya | Ya | Ya |
-| Papan klip dan berkas | Ya | Ya | Ya | Terbatas |
-| H.264 | Ya | Tidak | Ya | Tidak |
-| WebRTC LAN | Ya | Tidak | Ya | Tidak |
-| Tampilan virtual | Ya | Terbatas | Windows | Tidak |
-
-Kolom produk lain mengikuti dokumentasi publik masing-masing, tanpa angka kinerja.
-
-<br />
-
-## Di balik layar
-
-- **Inti C**: pengaturan, SHA-1 untuk jabat tangan WebSocket, JSON kecil, QR.
-- **Windows C++**: panel Win32, peladen sesi, masukan, papan klip, berkas, H.264 Media Foundation, WebRTC LAN.
-- **Windows C**: tangkap DXGI/GDI, JPEG WIC, suara WASAPI.
-- **macOS Swift**: ada di repo, belum diuji di Mac.
-- **Linux C**: X11 dan XTest, Wayland belum ada, belum diuji di Linux.
-- **Penampil JavaScript**: masuk, kanvas, sentuh HP, 24 bahasa.
-
-Port bawaan: `7455`.
-
-<br />
-
-## Tampilan
-
-| Panel host | Halaman masuk | Penampil |
+| Proyek | Cara menghubungkan perangkat | Kapan dipilih |
 | --- | --- | --- |
-| ![Panel SnapDesk](docs/ssan/panel-021.png) | ![Masuk SnapDesk](docs/ssan/masuk-021.png) | ![Penampil SnapDesk](docs/ssan/penampil-021.png) |
+| **SnapDesk** | Panel portable Windows, QR atau alamat LAN, lalu kode akses | Anda ingin memakai peramban HP tanpa akun layanan atau server perantara di LAN. |
+| [TailRemote](https://github.com/LewisOrton/tailremote) | Tailscale, LAN atau VPN dengan penampil web dan aplikasi native | Anda membutuhkan paket host lintas platform, termasuk Linux Wayland. |
+| [RustDesk](https://github.com/rustdesk/rustdesk) | Server penghubung dan relay publik atau yang dikelola sendiri | Anda ingin mengelola infrastruktur koneksi perangkat sendiri. |
+| [Chrome Remote Desktop](https://support.google.com/chrome/answer/1649523?hl=en) | Pasang komponen host melalui portal Google, lalu gunakan akses jarak jauh atau kode bantuan | Anda sudah menggunakan layanan Google untuk mengakses komputer dari luar jaringan. |
 
-<br />
+Tautan di tabel mengarah ke dokumentasi tiap proyek. Perbandingan ini mencakup alur penggunaan. Kami belum menguji kecepatan antarproduk pada kondisi yang sama.
 
-## Batas saat ini
+### JPEG dan H.264 pada host yang sama
 
-- Host yang diuji penuh adalah Windows 10/11 x64.
-- Mode LAN memakai HTTP. Pakai hanya di jaringan tepercaya atau VPN.
-- Linux masih X11. Wayland belum ada.
-- macOS belum diuji di hardware.
-- Ctrl+Alt+Del tingkat SYSTEM dan buka kunci layar belum ada.
-- Tampilan virtual SnapDesk adalah layar perangkat lunak 1280x720 yang menampilkan meja host. Itu bukan monitor tambahan di Windows.
-- WebRTC dipakai di jaringan lokal. Jika sambungan WebRTC gagal, penampil kembali ke WebSocket.
+![Perbandingan laju data JPEG dan H.264](docs/aset/tolok.svg)
 
-## Keamanan
+Dalam pengukuran terdahulu, H.264 memakai sekitar **83% lebih sedikit data video** dibanding JPEG saat tetikus bergerak, dengan selisih 0,75 bingkai/detik. Angka itu berasal dari satu mesin dan tidak mengukur kualitas gambar atau latensi ujung ke ujung.
 
-Baca [SECURITY.md](SECURITY.md). Jangan buka port SnapDesk ke internet publik.
+[Metode dan batas pengukuran](docs/TOLAK_UKUR.md) · [Data JSON](docs/tolak-ukur-fase2.json) · [Spesifikasi mesin](docs/MESIN.md)
 
-## Lisensi
+## Arsitektur
 
-SnapDesk dirilis di bawah GNU AGPL-3.0. Lihat [LICENSE](LICENSE).
+![Alur video, masukan dan berkas antara host C/C++ dengan penampil](docs/aset/arsitektur.svg)
 
-Pustaka QR memakai qrcodegen (MIT). Penulis JPEG Linux/macOS memakai stb (domain publik / MIT). Lihat [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Host Windows memakai **C** untuk tangkapan DXGI/GDI, JPEG dan audio WASAPI. **C++** menangani panel Win32, sesi, masukan, transfer berkas dan H.264 Media Foundation. Peramban memuat HTML, CSS, dan JavaScript dari host, dengan pilihan 24 bahasa.
+
+| Platform | Status |
+| --- | --- |
+| [Windows x64](windows/README.md) | Paket rilis utama. Login, video lokal dan rotasi kode diuji di Windows. |
+| [Linux X11](linux/README.md) | Build di CI. Wayland belum didukung. |
+| [macOS](macos/README.md) | Build Swift di CI. Belum diuji langsung di Mac. |
+
+Layar virtual 1280 × 720 menampilkan salinan desktop. Fitur ini tidak menambah monitor ke Windows. Layar terkunci dan Ctrl+Alt+Del tingkat sistem belum didukung.
+
+## Pengembangan dan lisensi
+
+[Panduan build](docs/PENGEMBANGAN.md) · [Keamanan](SECURITY.md) · [Catatan rilis](CHANGELOG.md) · [Lisensi AGPL-3.0](LICENSE) · [Pustaka pihak ketiga](THIRD_PARTY_LICENSES.md)
+
+Dikelola oleh [hairift](https://github.com/hairift). SnapDesk dikembangkan dengan [TailRemote karya LewisOrton](https://github.com/LewisOrton/tailremote) sebagai proyek acuan.

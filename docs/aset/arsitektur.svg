@@ -1,22 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-label="Tumpukan SnapDesk: C inti, C++ Windows, Swift macOS, C Linux, penampil JavaScript">
-  <rect width="900" height="320" fill="#ffffff"/>
-  <text x="450" y="36" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="20" fill="#1c2430">Di balik layar</text>
-  <rect x="40" y="64" width="190" height="90" rx="8" fill="#ffffff" stroke="#1c2430" stroke-width="2"/>
-  <text x="135" y="104" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Inti C</text>
-  <text x="135" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">HTTP, QR, JSON</text>
-  <rect x="250" y="64" width="190" height="90" rx="8" fill="#ffffff" stroke="#1c2430" stroke-width="2"/>
-  <text x="345" y="104" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Windows C++</text>
-  <text x="345" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">Win32, panel, sesi</text>
-  <rect x="460" y="64" width="190" height="90" rx="8" fill="#ffffff" stroke="#1c2430" stroke-width="2"/>
-  <text x="555" y="104" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">macOS Swift</text>
-  <text x="555" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">tangkap dan peladen</text>
-  <rect x="670" y="64" width="190" height="90" rx="8" fill="#ffffff" stroke="#1c2430" stroke-width="2"/>
-  <text x="765" y="104" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Linux C</text>
-  <text x="765" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">X11 dan XTest</text>
-  <rect x="145" y="190" width="280" height="80" rx="8" fill="#ffffff" stroke="#c4652d" stroke-width="2"/>
-  <text x="285" y="226" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Penampil JavaScript</text>
-  <text x="285" y="248" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">desktop dan HP</text>
-  <rect x="475" y="190" width="280" height="80" rx="8" fill="#ffffff" stroke="#c4652d" stroke-width="2"/>
-  <text x="615" y="226" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#1c2430">Skrip Python + PowerShell</text>
-  <text x="615" y="248" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">bangun, uji, tolak ukur</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 336" width="960" height="336" font-family="Segoe UI,Arial,sans-serif">
+  <title>Alur sesi SnapDesk di jaringan lokal</title>
+  <desc>Host mengirim layar dan audio ke peramban. Penampil mengirim masukan ke host. Keduanya dapat bertukar berkas dan teks.</desc>
+  <rect width="960" height="336" rx="18" fill="#082f34"/>
+  <g fill="#a7eada" font-size="14" font-weight="600" letter-spacing="2">
+    <text x="40" y="43">HOST WINDOWS</text><text x="920" y="43" text-anchor="end">PERAMBAN</text>
+  </g>
+  <g fill="#10464b" stroke="#7ddfc9" stroke-width="3">
+    <rect x="49" y="78" width="171" height="106" rx="9"/>
+    <path d="M135 184v20m-39 0h78"/>
+    <rect x="734" y="85" width="157" height="105" rx="8"/>
+    <path d="M718 196h189"/>
+    <rect x="858" y="115" width="52" height="94" rx="8" fill="#082f34"/>
+  </g>
+  <path fill="#66e4c0" d="M59 155l37-32 23 15 38-35 53 43v26H59Z"/>
+  <path fill="#66e4c0" d="M744 155l31-29 19 15 36-34 19 20v51H744Z"/>
+  <path fill="#c1fff0" d="M872 146l9 32 6-12 12-2Z"/>
+  <g stroke="#69e6c9" stroke-width="2" fill="none">
+    <path d="M263 105H692l-9-7m9 7-9 7M692 162H263l9-7m-9 7 9 7"/>
+    <path d="M263 218H692" stroke-dasharray="5 5"/>
+    <path d="M272 211l-9 7 9 7m411-14 9 7-9 7"/>
+  </g>
+  <g fill="#f1fffb" font-size="18" text-anchor="middle">
+    <text x="480" y="90">Layar dan audio</text><text x="480" y="147">Ketikan, klik, dan sentuhan</text>
+    <text x="480" y="203">Papan klip dan berkas</text>
+    <text x="135" y="242">C / C++</text><text x="815" y="242">HTML / JS</text>
+  </g>
+  <path d="M40 267h880" stroke="#386166"/>
+  <text x="480" y="306" fill="#b8ded7" font-size="17" text-anchor="middle">LAN tepercaya   ·   HTTP dan WebSocket pada port 7455   ·   WebRTC opsional untuk video</text>
 </svg>

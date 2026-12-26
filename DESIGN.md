@@ -1,40 +1,22 @@
-# Arah desain SnapDesk
+# Identitas SnapDesk
 
-Reading this as: alat remote desktop untuk mahasiswa dan pengguna rumahan. Login memakai putih + tinta + tembaga. Penampil memakai zinc gelap + aksen merah. Dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+[Logo vektor](docs/aset/logo.svg) · [Galeri tampilan](docs/GALERI.md)
 
-## Identitas
+Monitor putih dengan senyum dan kilau mint menjadi tanda aplikasi di panel Windows, baki sistem, peramban, dan halaman dokumentasi. Simpan ruang kosong di sekeliling ikon. Gunakan `python skrip/siapkan_aset.py` untuk membangun semua ukuran PNG dan ICO dari satu SVG.
 
-SnapDesk adalah meja kerja yang bisa dibuka dari jauh. Ikon aplikasi memakai kotak tembaga membulat, monitor putih, dan cincin rana tembaga di layar gelap. Maskot Meja adalah monitor yang duduk di bangku kayu.
+| Fungsi | Warna |
+| --- | --- |
+| Aksi utama, kode akses | `#00675F` |
+| Teks di permukaan terang | `#102F33` |
+| Label sekunder | `#506568` |
+| Garis pembatas | `#C3D3D0` |
+| Kanvas penampil | `#080F14` |
+| Teks pada tema gelap | `#F3FBFA` |
 
-## Palet
+## Prinsip tampilan
 
-- Putih `#FFFFFF` untuk halaman masuk dan panel host
-- Tinta `#1C2430` untuk teks di halaman masuk
-- Tembaga merek `#C4652D` untuk ikon
-- Tembaga teks `#A34E22` untuk tombol dan kode, supaya kontras di atas putih lolos WCAG AA
-- Zinc `#09090B` / `#18181B` untuk penampil
-- Merah `#DC2626` sebagai aksen penampil
-
-Alasan: halaman masuk tetap putih sesuai permintaan awal. Penampil memakai zinc gelap supaya layar remote menjadi satu titik fokus, dengan merah hanya di aksi utama dan status hidup.
-
-## Tipografi
-
-- UI: "Segoe UI". Alasan: tersedia di Windows dan terbaca di HP.
-- Angka status: ukuran sedang, bukan display.
-
-## Dial
-
-- ENERGY 2
-- RHYTHM 2
-- MOTION 1
-
-## Motif
-
-Monitor putih di kotak tembaga, dengan cincin rana di layar. Motif yang sama dipakai di favicon, jendela host, dan ikon baki.
-
-## Alasan keputusan
-
-- Latar putih: kontras teks tinta di atas putih lolos WCAG AA, dan sesuai permintaan pemilik.
-- Aksen tembaga hanya di aksi utama.
-- Penampil menaruh layar remote sebagai satu titik fokus.
-- Tema gelap tetap ada untuk sesi malam; tema terang memakai putih.
+- Gunakan Segoe UI dan font sistem pengganti. Angka status memakai lebar tetap agar pembacaan tidak bergeser.
+- Di panel host, letakkan QR di sebelah alamat dan kode. Tampilkan hitung mundur dekat kode yang akan berubah.
+- Di halaman masuk, utamakan satu isian dan satu aksi. Pada layar sempit, sembunyikan ilustrasi agar pilihan bahasa dan kode tetap mudah dijangkau.
+- Letakkan bilah kendali di luar kanvas. Sisakan target sentuh 44 piksel untuk tombol penampil. Warna aktif harus disertai status aksesibilitas.
+- Gunakan data contoh di media publik dan pisahkan hasil pengukuran dari tampilan demo.

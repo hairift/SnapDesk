@@ -4,15 +4,16 @@ Panduan ini untuk membangun dari sumber. Pengguna paket rilis memakai [MULAI.md]
 
 ## Windows
 
-Butuh Visual Studio 2022, toolset x64.
+Pasang Visual Studio atau Build Tools dengan Desktop development with C++ dan Windows SDK. Skrip mencari toolset x64 melalui vswhere.
 
 ```text
 windows\bangun.cmd
 keluaran\snapdesk.exe
 keluaran\uji_inti.exe
+keluaran\uji_jsonmini.exe
 ```
 
-Uji asap, setelah host hidup:
+Uji asap setelah host biasa hidup pada port bawaan. Skrip membaca konfigurasi host dari AppData sehingga tidak cocok untuk mode sementara.
 
 ```text
 python uji\uji_asap.py
@@ -58,6 +59,22 @@ swift build -c release
 
 Host macOS belum diuji di Mac.
 
-## Topik repo
+## Media dokumentasi
 
-Pakai hanya topik yang sesuai isi repo, misalnya `remote-desktop`, `webrtc`, dan `agpl-3.0`.
+Dari akar repo, di lingkungan Python terpisah, jalankan
+
+```text
+python -m pip install "playwright>=1.48" Pillow
+python -m playwright install chromium
+python skrip/siapkan_aset.py
+python skrip/rekam_demo.py
+```
+
+Skrip pertama membuat ikon dari SVG. Skrip kedua menjalankan halaman di Chromium tanpa jendela dan mengirim slide JPEG melalui WebSocket simulasi. Skrip hanya mengganti media web di `docs/ssan` dan `docs/aset`. Panel Win32 direkam terpisah dengan data contoh. Hindari menerbitkan kode aktif atau tampilan desktop pribadi.
+
+## Rilis Windows
+
+1. Perbarui `SNAPDESK_VERSI` di `src/inti/snapdesk.h`, catatan perubahan, dan panduan fitur terkait.
+2. Bangun ulang ikon bila perlu, jalankan build dan kedua pengujian C, lalu uji login serta rotasi kode di mode lokal.
+3. Jalankan `windows\paket.cmd`. Periksa isi ZIP dan SHA-256 sebelum menerbitkan.
+4. Tunggu CI Windows, Linux dan macOS lulus pada commit rilis. Buat tag versi dan unggah ZIP serta checksum bersama catatan rilis.

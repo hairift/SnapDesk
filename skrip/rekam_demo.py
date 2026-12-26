@@ -1,276 +1,158 @@
-"""Rekam GIF demo SnapDesk: penampil penuh (tidak terpotong) + aksi kontrol jarak jauh."""
+"""Demo UI terisolasi. Chromium hanya menerima halaman lokal dan slide contoh.
+Tidak membaca desktop, papan klip, folder pengguna, atau pengaturan host.
+"""
+from io import BytesIO
 import json
-import os
-import re
-import subprocess
-import sys
-import time
-import urllib.error
-import urllib.request
+from pathlib import Path
+from struct import pack
+from urllib.parse import urlsplit
 
-import win32con
-import win32gui
 from PIL import Image
+from playwright.sync_api import sync_playwright
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRAMES = os.path.join(ROOT, "docs", "aset", "_frames")
-OUT_GIF = os.path.join(ROOT, "docs", "aset", "demo-gerak.gif")
-OUT_DEMO = os.path.join(ROOT, "docs", "aset", "demo.gif")
-HOST_EXE = os.path.join(ROOT, "keluaran", "snapdesk.exe")
-BASE = "http://127.0.0.1:7455"
-LEBAR = 1280
-TINGGI = 800
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+SS = ROOT / "docs/ssan"
+URL = "http://snapdesk.test/"
+LAYAR = dict(nama="DISPLAY1", indeks=0, lebar=1280, tinggi=720)
 
 
-def minimalkan_jendela(*kata_kunci):
-    def cb(hwnd, _):
-        if not win32gui.IsWindowVisible(hwnd):
-            return
-        judul = win32gui.GetWindowText(hwnd)
-        if not judul:
-            return
-        rendah = judul.lower()
-        for k in kata_kunci:
-            if k.lower() in rendah:
-                win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
-
-    win32gui.EnumWindows(cb, None)
-
-
-def baca_kode():
-    jalur = os.path.join(os.environ.get("APPDATA", ""), "SnapDesk", "pengaturan.txt")
-    if not os.path.isfile(jalur):
-        return None
-    with open(jalur, encoding="utf-8", errors="ignore") as f:
-        for baris in f:
-            if baris.startswith("kode="):
-                return baris.strip().split("=", 1)[1]
-    return None
+def halaman(route):
+    path = urlsplit(route.request.url).path
+    if path == "/api/status":
+        return route.fulfill(json=dict(layar=[LAYAR], webrtc=0))
+    if path == "/api/masuk":
+        return route.fulfill(json={"ok": True})
+    if path == "/api/berkas":
+        return route.fulfill(json=[{"nama": s} for s in ("Rute.pdf", "Bromo.jpg", "Itinerari.txt")])
+    file = (WEB / (path[1:] or "penampil.html")).resolve()
+    if file.is_relative_to(WEB) and file.is_file():
+        return route.fulfill(path=file)
+    route.abort()
 
 
-def tunggu_host():
-    for _ in range(40):
-        try:
-            with urllib.request.urlopen(BASE + "/masuk.html", timeout=1) as r:
-                if r.status == 200:
-                    return True
-        except (urllib.error.URLError, TimeoutError):
-            pass
-        time.sleep(0.25)
-    return False
+def slide(page, nomor):
+    judul, daerah, warna = [
+        ("Bromo", "Jawa Timur", "#92efd2"),
+        ("Rinjani", "Lombok", "#b0d6ff"),
+        ("Kelimutu", "Flores", "#ffe1a1"),
+    ][nomor]
+    page.set_content(f"""<body style="margin:0"><svg width="1280" height="720" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="langit" x2="0" y2="1">
+        <stop stop-color="{warna}"/><stop offset="1" stop-color="#fff7db"/>
+      </linearGradient></defs>
+      <rect width="1280" height="720" fill="url(#langit)"/>
+      <circle cx="{980 - nomor * 88}" cy="230" r="142" fill="#fffce6"/>
+      <g font-family="Segoe UI" fill="#093b42">
+        <text x="90" y="95" font-size="20" font-weight="600" letter-spacing="5">ATLAS  /  NUSANTARA</text>
+        <text x="84" y="264" font-size="128" font-weight="700" letter-spacing="-6">{judul}</text>
+        <text x="92" y="323" font-size="36">{daerah}</text>
+        <text x="1186" y="95" text-anchor="end" font-size="21">0{nomor + 1}  /  03</text>
+      </g>
+      <path fill="#63b4a7" d="M0 460L220 395 320 439 510 380 628 418 838 316 873 326 1024 237 1120 261 1280 197V720H0Z"/>
+      <path fill="#328e89" d="M0 404L194 451 373 505 678 399 891 445 1028 336 1280 271V720H0Z"/>
+      <path fill="#176770" d="M0 571Q300 433 580 520T1132 400L1280 370V720H0Z"/>
+      <path fill="#083e4b" d="M0 475Q145 511 271 568T704 588T1280 424V720H0Z"/>
+      <path stroke="#adf8dc" stroke-width="2" d="M92 635h1096" opacity=".45"/>
+      <path stroke="white" stroke-width="4" d="M92 635h{365*(nomor+1)}"/>
+      <text x="92" y="680" font-family="Segoe UI" font-size="18" fill="white">Presentasi contoh   /   SnapDesk</text>
+      </svg>""")
+    return pack(">BHH", 1, 1280, 720) + page.screenshot(type="jpeg", quality=92)
 
 
-def matikan_host_lama():
-    subprocess.run(
-        ["taskkill", "/IM", "snapdesk.exe", "/F"],
-        capture_output=True,
-        check=False,
-    )
-    time.sleep(0.5)
+def rekam(pw):
+    browser = pw.chromium.launch()
+    layar = browser.new_page(viewport=dict(width=1280, height=720))
+    slides = [slide(layar, n) for n in range(3)]
+    page = browser.new_page(viewport=dict(width=1280, height=782))
+    page.set_default_timeout(5000)
+    page.route("**/*", halaman)
+    galat = []
+    page.on("pageerror", lambda e: galat.append(str(e)))
 
+    def sambung(ws):
+        indeks = 0
 
-def tangkap_bingkai(page, nama):
-    os.makedirs(FRAMES, exist_ok=True)
-    path = os.path.join(FRAMES, nama)
-    page.screenshot(path=path, type="png", full_page=False, animations="disabled")
-    return path
+        def terima(data):
+            nonlocal indeks
+            aksi = json.loads(data)
+            if aksi["jenis"] == "ping":
+                ws.send(data)
+            if aksi["jenis"] == "papan" and aksi["turun"] and aksi["kode"] == "ArrowRight":
+                indeks = (indeks + 1) % len(slides)
+                ws.send(slides[indeks])
 
+        ws.on_message(terima)
+        ws.send(slides[0])
 
-def susun_gif(daftar, lebar_keluar=960):
-    if not daftar:
-        raise SystemExit("Tidak ada bingkai demo.")
-    rgb = []
-    for path in daftar:
-        im = Image.open(path).convert("RGB")
-        w, h = im.size
-        skala = lebar_keluar / w
-        rgb.append(im.resize((lebar_keluar, int(h * skala)), Image.Resampling.LANCZOS))
-    palet = [im.quantize(colors=256, method=Image.Quantize.MEDIANCUT) for im in rgb]
-    palet[0].save(
-        OUT_GIF,
-        save_all=True,
-        append_images=palet[1:],
-        duration=380,
-        loop=0,
-        optimize=True,
-        disposal=2,
-    )
-    palet[0].save(
-        OUT_DEMO,
-        save_all=True,
-        append_images=palet[1:],
-        duration=380,
-        loop=0,
-        optimize=True,
-        disposal=2,
-    )
-    print(f"GIF {len(palet)} bingkai -> {OUT_GIF} (lebar {lebar_keluar}px)")
+    page.route_web_socket("**/ws", sambung)
+    frames, delays = [], []
 
+    def foto(nama=None, durasi=750):
+        page.wait_for_timeout(160)
+        data = page.screenshot()
+        if nama:
+            (SS / f"{nama}.png").write_bytes(data)
+        if durasi:
+            img = Image.open(BytesIO(data))
+            img.thumbnail((960, 640), Image.Resampling.LANCZOS)
+            frames.append(img)
+            delays.append(durasi)
 
-def main():
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "playwright", "-q"])
-        subprocess.check_call([sys.executable, "-m", "playwright", "install", "chromium"])
-        from playwright.sync_api import sync_playwright
+    def gif(nama):
+        frames[0].save(ROOT / f"docs/aset/{nama}.gif", save_all=True,
+                       append_images=frames[1:], duration=delays, loop=0)
+        frames.clear()
+        delays.clear()
 
-    if os.path.isdir(FRAMES):
-        for n in os.listdir(FRAMES):
-            os.remove(os.path.join(FRAMES, n))
-    else:
-        os.makedirs(FRAMES, exist_ok=True)
-
-    matikan_host_lama()
-    minimalkan_jendela("Cursor", "Grok", "Visual Studio", "Chrome", "Edge", "Mozilla")
-    subprocess.Popen([HOST_EXE], cwd=os.path.dirname(HOST_EXE))
-    if not tunggu_host():
-        raise SystemExit("Host SnapDesk tidak merespons.")
-
-    time.sleep(1.0)
-    minimalkan_jendela("SnapDesk")
-    kode = baca_kode()
-    if not kode:
-        raise SystemExit("Kode akses tidak ditemukan.")
-
-    daftar = []
-    indeks = 0
-
-    def simpan(page):
-        nonlocal indeks
-        tangkap_bingkai(page, f"f{indeks:03d}.png")
-        daftar.append(os.path.join(FRAMES, f"f{indeks:03d}.png"))
-        indeks += 1
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=False,
-            args=[f"--window-size={LEBAR},{TINGGI}", "--window-position=40,20"],
-        )
-        context = browser.new_context(viewport={"width": LEBAR, "height": TINGGI})
-        page = context.new_page()
-
-        page.goto(BASE + "/masuk.html", wait_until="networkidle")
-        page.fill("#kode", kode)
-        page.click("button.tombol-utama")
-        page.wait_for_url(re.compile(r".*/(penampil\.html)?$"), timeout=20000)
-        page.wait_for_selector("#kanvas", timeout=15000)
-        page.wait_for_function(
-            """() => {
-              const s = document.getElementById('status-sambungan');
-              return s && !s.textContent.includes('menyambung');
-            }""",
-            timeout=45000,
-        )
-        time.sleep(1.2)
-        for _ in range(3):
-            simpan(page)
-            time.sleep(0.35)
-
-        subprocess.Popen(["notepad.exe"])
-        time.sleep(1.5)
-        kanvas = page.locator("#kanvas")
-        box = kanvas.bounding_box()
-        if box:
-            page.mouse.click(box["x"] + box["width"] * 0.32, box["y"] + 70)
-        time.sleep(0.5)
-
-        teks_demo = (
-            "SnapDesk — demo kontrol jarak jauh lengkap.\n"
-            "Mengetik ini dari penampil web, bukan keyboard host.\n"
-            "Papan klip, berkas, WebRTC LAN, dan multi-layar."
-        )
-        for baris in teks_demo.split("\n"):
-            page.keyboard.type(baris, delay=26)
-            page.keyboard.press("Enter")
-            for _ in range(3):
-                simpan(page)
-                time.sleep(0.32)
-
-        page.click("#tombol-papan")
-        time.sleep(0.55)
-        for _ in range(3):
-            simpan(page)
-            time.sleep(0.35)
-        page.click("#tombol-papan")
-        time.sleep(0.35)
-
-        pilih = page.locator("#pilih-layar")
-        if pilih.count():
-            if pilih.locator("option").count() > 1:
-                pilih.select_option(index=1)
-                time.sleep(1.2)
-                for _ in range(5):
-                    simpan(page)
-                    time.sleep(0.38)
-                pilih.select_option(index=0)
-                time.sleep(1.0)
-
-        box = kanvas.bounding_box()
-        if box:
-            cx = box["x"] + box["width"] / 2
-            cy = box["y"] + box["height"] / 2
-            page.mouse.click(cx, cy)
-            time.sleep(0.2)
-            for geser in ((100, 0), (0, 70), (-140, 30)):
-                page.mouse.down()
-                page.mouse.move(cx + geser[0], cy + geser[1], steps=12)
-                page.mouse.up()
-                cx += geser[0]
-                cy += geser[1]
-                for _ in range(3):
-                    simpan(page)
-                    time.sleep(0.32)
-
-        subprocess.Popen(["calc.exe"])
-        time.sleep(1.4)
-        if box:
-            page.mouse.click(box["x"] + box["width"] * 0.55, box["y"] + box["height"] * 0.42)
-        time.sleep(0.8)
-        for _ in range(6):
-            simpan(page)
-            time.sleep(0.4)
-
-        page.click("#tombol-berkas")
-        time.sleep(0.55)
-        for _ in range(4):
-            simpan(page)
-            time.sleep(0.35)
+    page.goto(URL + "masuk.html")
+    page.set_viewport_size(dict(width=390, height=844))
+    foto("masuk-hp", 0)
+    page.set_viewport_size(dict(width=1280, height=782))
+    foto("masuk", 1300)
+    for huruf in "MEJA8K24":
+        page.locator("#kode").press_sequentially(huruf)
+        foto(durasi=130)
+    page.hover("button")
+    foto(durasi=550)
+    page.click("button")
+    page.wait_for_function("typeof bingkaiTerakhir !== 'undefined' && bingkaiTerakhir > 0")
+    foto(durasi=1300)
+    page.wait_for_selector("#toast", state="hidden")
+    foto("penampil", 1900)
+    gif("masuk")
+    foto(durasi=1000)
+    for _ in range(3):
+        page.keyboard.press("ArrowRight")
+        foto(durasi=1300)
+    for _ in range(3):
+        page.click("#tombol-mode")
+        foto()
+    gif("presentasi")
+    foto()
+    page.click("#tombol-papan")
+    foto()
+    for kata in ("Rute ", "perjalanan ", "ke Bromo"):
+        page.locator("#isi-papan").press_sequentially(kata)
+        foto(durasi=320)
+    foto("papan", 1200)
+    page.keyboard.press("Escape")
+    foto()
+    for panel in ("berkas", "atur"):
+        page.click("#tombol-" + panel)
+        foto(panel, 1500)
+        if panel == "atur":
+            page.click("#tombol-tema")
+            foto("terang", 1450)
         page.keyboard.press("Escape")
-        time.sleep(0.25)
-
-        page.locator("#tombol-mode").click()
-        time.sleep(0.5)
-        for _ in range(3):
-            simpan(page)
-            time.sleep(0.35)
-
-        try:
-            page.click("#tombol-penuh", timeout=2000)
-            time.sleep(0.65)
-            for _ in range(4):
-                simpan(page)
-                time.sleep(0.4)
-            page.keyboard.press("Escape")
-            time.sleep(0.35)
-        except Exception:
-            pass
-
-        for _ in range(4):
-            simpan(page)
-            time.sleep(0.35)
-
-        browser.close()
-
-    subprocess.run(["taskkill", "/IM", "notepad.exe", "/F"], capture_output=True, check=False)
-    subprocess.run(["taskkill", "/IM", "CalculatorApp.exe", "/F"], capture_output=True, check=False)
-    subprocess.run(["taskkill", "/IM", "calc.exe", "/F"], capture_output=True, check=False)
-    matikan_host_lama()
-    susun_gif(daftar)
-    import shutil
-
-    shutil.rmtree(FRAMES, ignore_errors=True)
+        foto()
+    gif("kontrol")
+    page.set_viewport_size(dict(width=844, height=390))
+    foto("penampil-hp", 0)
+    assert not galat, galat
+    browser.close()
 
 
 if __name__ == "__main__":
-    main()
+    with sync_playwright() as pw:
+        rekam(pw)

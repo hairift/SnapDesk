@@ -14,7 +14,9 @@ Yang tidak diasumsikan: host dibuka ke internet publik, atau penyerang sudah pun
 ## Kontrol yang berlaku
 
 - Kode akses baru 8 karakter dari 32 simbol. Entropi sekitar 40 bit. Kode lama 6 karakter tetap diterima sampai diputar.
-- Kode berlaku 7 hari. Perintah `snapdesk putar` mengganti kode dan token. Host yang sedang jalan harus dimulai ulang.
+- Panel Windows mengganti kode setiap 60 detik atau saat pengguna memilih **Ganti kode**. Rotasi ini mempertahankan token sesi. Pemeriksaan usia kode di inti memakai batas tujuh hari untuk host tanpa rotasi panel.
+- Untuk mencabut akses lama, pilih **Keluar**, jalankan `snapdesk putar` lalu mulai ulang host. Jangan bagikan keluaran CLI yang memuat kode.
+- Mode Windows `snapdesk lokal` hanya mendengarkan pada loopback IPv4. Kode dan token sesi ini hanya berada di memori. Pengguna yang berhasil masuk tetap memiliki akses ke desktop dan berkas.
 - Token sesi 256 bit, disimpan di cookie `HttpOnly; SameSite=Lax`. Token tidak ditaruh di URL.
 - Perbandingan kode dan token memakai `sd_banding_aman`, bukan `strcmp`.
 - Lima kali gagal dari satu IP mengunci login IP itu selama 15 detik.

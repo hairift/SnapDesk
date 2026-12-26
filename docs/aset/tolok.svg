@@ -1,16 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220" role="img" aria-label="Tolak ukur SnapDesk 23.49 bingkai per detik pada 1920x1080">
-  <rect width="900" height="220" fill="#ffffff"/>
-  <text x="450" y="36" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="20" fill="#1c2430">Tolak ukur lokal, 1920x1080 JPEG</text>
-  <rect x="70" y="70" width="160" height="100" rx="8" fill="#ffffff" stroke="#e6e6e6"/>
-  <text x="150" y="112" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="28" fill="#c4652d">23.49</text>
-  <text x="150" y="140" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">bingkai/detik</text>
-  <rect x="270" y="70" width="160" height="100" rx="8" fill="#ffffff" stroke="#e6e6e6"/>
-  <text x="350" y="112" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="28" fill="#1c2430">20</text>
-  <text x="350" y="140" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">bingkai diukur</text>
-  <rect x="470" y="70" width="160" height="100" rx="8" fill="#ffffff" stroke="#e6e6e6"/>
-  <text x="550" y="112" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="28" fill="#1c2430">0.852</text>
-  <text x="550" y="140" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">detik</text>
-  <rect x="670" y="70" width="160" height="100" rx="8" fill="#ffffff" stroke="#e6e6e6"/>
-  <text x="750" y="112" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" fill="#1c2430">83560</text>
-  <text x="750" y="140" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#5c5c5c">byte JPEG rata-rata</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="278" viewBox="0 0 960 278" font-family="Segoe UI,Arial,sans-serif">
+  <title>Laju data video dengan gerakan tetikus</title>
+  <desc>JPEG 14,07 Mbps pada 16,25 fps. H.264 2,43 Mbps pada 15,50 fps.</desc>
+  <rect width="960" height="278" fill="#eff8f5" rx="18"/>
+  <g fill="#0c363b">
+    <text x="36" y="48" font-size="25" font-weight="600">Laju data saat tetikus bergerak</text>
+    <text x="924" y="46" text-anchor="end" font-size="16">25 Desember 2026</text>
+    <g font-size="17" fill="#476265">
+      <text x="170" y="91">0</text><text x="350" y="91">5</text><text x="530" y="91">10</text><text x="710" y="91">15 Mbps</text>
+      <text x="920" y="91" text-anchor="end">Bingkai/dtk</text>
+    </g>
+    <path d="M170 101v122m180-122v122m180-122v122m180-122v122" stroke="#c4dcd5"/>
+    <path stroke="#325965" stroke-width="30" d="M170 130h506.52"/>
+    <path stroke="#00806a" stroke-width="30" d="M170 194h87.48"/>
+    <g font-size="20" font-weight="600">
+      <text x="36" y="137">JPEG</text><text x="36" y="201">H.264</text>
+      <text x="690" y="137">14,07</text><text x="272" y="201">2,43</text>
+      <text x="920" y="137" text-anchor="end">16,25</text><text x="920" y="201" text-anchor="end">15,50</text>
+    </g>
+    <text x="36" y="253" font-size="16" fill="#476265">Windows · 1920 × 1080 · Pengukuran lokal satu mesin sebelum v0.3.0</text>
+  </g>
 </svg>

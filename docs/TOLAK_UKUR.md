@@ -18,6 +18,12 @@ Laju rendah di layar diam memang diharapkan, karena host tidak mengirim ulang bi
 
 ## Pengukuran FASE 2, gerak tetikus
 
+![Laju data pada pengukuran lama](aset/tolok.svg)
+
+[Data mentah](tolak-ukur-fase2.json) berasal dari pengukuran sebelum 0.3.0. Skrip `python uji/ukur_fase2.py` menguji dua pilihan kodek dalam kondisi diam dan bergerak selama empat detik per kondisi di loopback Windows. Skrip menggerakkan tetikus dan menulis ulang JSON. Jalankan di mesin uji dengan host biasa pada port bawaan.
+
+Angka mencakup paket video yang diterima melalui WebSocket. Skrip mengelompokkan berdasarkan kodek yang diminta dan juga menghitung bingkai cadangan JPEG. Hasil tidak memisahkan kualitas visual, overhead jaringan, maupun latensi antarmesin.
+
 | Kodek | fps | Mbps | Ukuran rata-rata |
 | --- | --- | --- | --- |
 | JPEG | 16.25 | 14.07 | 108264 byte |
