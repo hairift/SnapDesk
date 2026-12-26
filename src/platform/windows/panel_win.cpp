@@ -16,6 +16,7 @@
 
 #define ID_SALIN_URL 102
 #define ID_SALIN_KODE 107
+#define ID_PUTAR 108
 #define ID_BUKA 103
 #define ID_BANGUN 104
 #define ID_KELUAR 105
@@ -45,11 +46,11 @@ static int g_sisa_putar_kode = 60;
 #define SD_PANEL_PUTAR_KODE_DETIK 60
 
 static COLORREF WARNA_KERTAS = RGB(255, 255, 255);
-static COLORREF WARNA_TINTA = RGB(28, 36, 48);
-static COLORREF WARNA_TEMBAGA = RGB(163, 78, 34);
-static COLORREF WARNA_REDAM = RGB(92, 92, 92);
-static COLORREF WARNA_GARIS = RGB(230, 230, 230);
-static COLORREF WARNA_KARTU = RGB(250, 250, 250);
+static COLORREF WARNA_TINTA = RGB(15, 44, 47);
+static COLORREF WARNA_TOSKA = RGB(0, 103, 95);
+static COLORREF WARNA_REDAM = RGB(67, 94, 97);
+static COLORREF WARNA_GARIS = RGB(198, 220, 217);
+static COLORREF WARNA_KARTU = RGB(241, 248, 247);
 
 static int px(int nilai)
 {
@@ -75,9 +76,9 @@ static void muat_qr(void)
     layar = GetDC(NULL);
     if (!layar) return;
     mem = CreateCompatibleDC(layar);
+    if (mem) g_qr_bitmap = CreateCompatibleBitmap(layar, dalam, dalam);
     ReleaseDC(NULL, layar);
     if (!mem) return;
-    g_qr_bitmap = CreateCompatibleBitmap(mem, dalam, dalam);
     if (!g_qr_bitmap) {
         DeleteDC(mem);
         return;
@@ -145,7 +146,7 @@ static void region_status_sesi(RECT *keluar)
 
 static void putar_kode_panel(HWND hwnd)
 {
-    sd_putar_kode_akses(g_atur);
+    sd_peladen_ganti_kode();
     g_sisa_putar_kode = SD_PANEL_PUTAR_KODE_DETIK;
     {
         RECT kode;
@@ -166,7 +167,7 @@ static void gambar_qr(HDC hdc, int x, int y, int ukuran)
         DeleteObject(kertas);
         return;
     }
-    sel = ukuran / (g_sisi_qr + 4);
+    sel = ukuran / (g_sisi_qr + 8);
     if (sel < 2) sel = 2;
     sisi_dalam = sel * g_sisi_qr;
     asal_x = x + (ukuran - sisi_dalam) / 2;
@@ -237,6 +238,8 @@ static void tata_kontrol(HWND hwnd)
     tinggi = klien.bottom;
     y_centang = tinggi - px(92);
     y_tombol = tinggi - px(56);
+    SendDlgItemMessageA(hwnd, ID_AUTOSTART, WM_SETFONT, (WPARAM)g_kecil, TRUE);
+    MoveWindow(GetDlgItem(hwnd, ID_PUTAR), px(474), px(300), px(132), px(32), TRUE);
     MoveWindow(GetDlgItem(hwnd, ID_AUTOSTART), px(28), y_centang, px(280), px(24), TRUE);
     MoveWindow(GetDlgItem(hwnd, ID_BUKA), px(28), y_tombol, px(150), px(36), TRUE);
     MoveWindow(GetDlgItem(hwnd, ID_BANGUN), px(186), y_tombol, px(140), px(36), TRUE);
@@ -253,10 +256,11 @@ static void sesuaikan_dpi(HWND hwnd)
     if (dpi <= 0) dpi = 96;
     g_dpi = dpi;
     buat_huruf();
+    muat_qr();
     bingkai.left = 0;
     bingkai.top = 0;
     bingkai.right = px(680);
-    bingkai.bottom = px(600);
+    bingkai.bottom = px(526);
     AdjustWindowRect(&bingkai, gaya, FALSE);
     SystemParametersInfoA(SPI_GETWORKAREA, 0, &kerja, 0);
     SetWindowPos(hwnd, NULL,
@@ -272,12 +276,12 @@ static void gambar_tombol(DRAWITEMSTRUCT *gambar)
     RECT kotak = gambar->rcItem;
     int utama = gambar->CtlID == ID_BUKA;
     int ditekan = (gambar->itemState & ODS_SELECTED) != 0;
-    COLORREF isi = utama ? WARNA_TEMBAGA : WARNA_KERTAS;
+    COLORREF isi = utama ? WARNA_TOSKA : WARNA_KERTAS;
     COLORREF teks = utama ? RGB(255, 255, 255) : WARNA_TINTA;
-    COLORREF garis = utama ? WARNA_TEMBAGA : WARNA_GARIS;
+    COLORREF garis = utama ? WARNA_TOSKA : WARNA_GARIS;
     char label[64];
     if (ditekan) {
-        isi = utama ? RGB(138, 63, 22) : RGB(244, 244, 245);
+        isi = utama ? RGB(0, 74, 70) : RGB(244, 244, 245);
     }
     isi_bulat(gambar->hDC, kotak, px(8), isi, garis);
     GetWindowTextA(gambar->hwndItem, label, sizeof(label));
@@ -296,6 +300,8 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
 {
     switch (pesan) {
     case WM_CREATE: {
+        CreateWindowA("BUTTON", "Ganti kode", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
+                      0, 0, 0, 0, hwnd, (HMENU)ID_PUTAR, NULL, NULL);
         CreateWindowA("BUTTON", "Salin tautan", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
                       0, 0, 0, 0, hwnd, (HMENU)ID_SALIN_URL, NULL, NULL);
         CreateWindowA("BUTTON", "Salin kode", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
@@ -319,6 +325,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         RECT *saran = (RECT *)l;
         g_dpi = HIWORD(w);
         buat_huruf();
+        muat_qr();
         SetWindowPos(hwnd, NULL, saran->left, saran->top,
                      saran->right - saran->left, saran->bottom - saran->top,
                      SWP_NOZORDER | SWP_NOACTIVATE);
@@ -371,7 +378,9 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         gambar_tombol((DRAWITEMSTRUCT *)l);
         return TRUE;
     case WM_COMMAND:
-        if (LOWORD(w) == ID_SALIN_URL) {
+        if (LOWORD(w) == ID_PUTAR) {
+            putar_kode_panel(hwnd);
+        } else if (LOWORD(w) == ID_SALIN_URL) {
             salin_teks(g_status->url_lan);
             SetWindowTextA(GetDlgItem(hwnd, ID_SALIN_URL), "Tersalin");
             SetTimer(hwnd, 2, 1500, NULL);
@@ -428,7 +437,8 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             TextOutA(hdc, px(84), px(22), "SnapDesk", 8);
             SelectObject(hdc, g_kecil);
             SetTextColor(hdc, WARNA_REDAM);
-            TextOutA(hdc, px(84), px(52), "Pindai QR di HP, atau salin tautan LAN.", 40);
+            const char *petunjuk = g_atur->lokal_sementara ? "Sesi sementara di komputer ini" : "Pindai QR di HP atau salin tautan LAN.";
+            TextOutA(hdc, px(84), px(52), petunjuk, (int)strlen(petunjuk));
             snprintf(baris, sizeof(baris), "Versi %s", SNAPDESK_VERSI);
             TextOutA(hdc, klien.right - px(108), px(28), baris, (int)strlen(baris));
         }
@@ -458,7 +468,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         if (area_kena(&url_kotak, clip)) {
             SelectObject(hdc, g_kecil);
             SetTextColor(hdc, WARNA_REDAM);
-            TextOutA(hdc, px(332), px(112), "Alamat LAN", 10);
+            TextOutA(hdc, px(332), px(112), g_atur->lokal_sementara ? "URL lokal " : "Alamat LAN", 10);
         }
         url_kotak.top = px(132);
         url_kotak.bottom = px(168);
@@ -487,7 +497,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             SetTextColor(hdc, WARNA_REDAM);
             TextOutA(hdc, px(332), px(220), "Kode akses", 10);
             SelectObject(hdc, g_kode);
-            SetTextColor(hdc, WARNA_TEMBAGA);
+            SetTextColor(hdc, WARNA_TOSKA);
             TextOutA(hdc, px(332), px(242), g_atur->kode_akses, (int)strlen(g_atur->kode_akses));
             SelectObject(hdc, g_kecil);
             SetTextColor(hdc, WARNA_REDAM);
@@ -496,7 +506,7 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
         }
 
         status_kotak.left = px(332);
-        status_kotak.top = px(328);
+        status_kotak.top = px(332);
         status_kotak.right = klien.right - px(44);
         status_kotak.bottom = px(380);
         if (area_kena(&status_kotak, clip)) {
@@ -508,16 +518,19 @@ static LRESULT CALLBACK prosedur(HWND hwnd, UINT pesan, WPARAM w, LPARAM l)
             SetTextColor(hdc, WARNA_REDAM);
             snprintf(baris, sizeof(baris), "Sesi aktif %d   %dx%d   %d bingkai/dtk",
                      g_status->klien_aktif, g_status->lebar, g_status->tinggi, g_status->fps_terukur);
+            if (!g_status->klien_aktif) strcpy(baris, "Menunggu sambungan");
             TextOutA(hdc, px(332), px(344), baris, (int)strlen(baris));
         }
 
-        if (area_kena(&qr_kotak, clip)) {
-            TextOutA(hdc, px(44), qr_kotak.bottom + px(12), "Arahkan kamera HP ke QR ini.", 29);
+        SelectObject(hdc, g_kecil);
+        SetTextColor(hdc, WARNA_REDAM);
+        if (clip->bottom >= qr_kotak.bottom) {
+            TextOutA(hdc, px(44), qr_kotak.bottom + px(12), g_atur->lokal_sementara ? "Hanya untuk komputer ini" : "Pindai dari perangkat HP", 24);
         }
 
-        if (clip->bottom >= klien.bottom - px(120)) {
-            TextOutA(hdc, px(28), klien.bottom - px(118),
-                     "Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.", 76);
+        if (clip->bottom >= klien.bottom - px(150)) {
+            const char *info = g_atur->lokal_sementara ? "Akses LAN mati. Kode dan token sesi ini tidak disimpan." : "Gunakan jaringan tepercaya. Jangan buka port ini ke internet publik.";
+            TextOutA(hdc, px(44), klien.bottom - px(143), info, (int)strlen(info));
         }
         DeleteObject(kertas);
         EndPaint(hwnd, &ps);
@@ -563,7 +576,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     RECT kerja, bingkai;
     HDC layar;
     int lebar, tinggi, x, y;
-    DWORD gaya = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    DWORD gaya = WS_CLIPCHILDREN | WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     g_atur = pengaturan;
     g_status = status;
     sd_dpi_siapkan();
@@ -592,7 +605,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     bingkai.left = 0;
     bingkai.top = 0;
     bingkai.right = px(680);
-    bingkai.bottom = px(600);
+    bingkai.bottom = px(526);
     AdjustWindowRect(&bingkai, gaya, FALSE);
     lebar = bingkai.right - bingkai.left;
     tinggi = bingkai.bottom - bingkai.top;
@@ -620,6 +633,7 @@ int sd_panel_jalankan(SdPengaturan *pengaturan, SdStatusLangsung *status)
     UpdateWindow(g_jendela);
 
     while (GetMessageA(&pesan, NULL, 0, 0)) {
+        if (IsDialogMessageA(g_jendela, &pesan)) continue;
         TranslateMessage(&pesan);
         DispatchMessageA(&pesan);
     }

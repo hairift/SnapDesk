@@ -21,7 +21,10 @@ function terapkanKamus() {
   });
   document.querySelectorAll("[data-i18n-aria]").forEach((elemen) => {
     const kunci = elemen.getAttribute("data-i18n-aria");
-    if (kamus[kunci]) elemen.setAttribute("aria-label", kamus[kunci]);
+    if (kamus[kunci]) {
+      elemen.setAttribute("aria-label", kamus[kunci]);
+      elemen.title = kamus[kunci];
+    }
   });
   document.documentElement.lang = localStorage.getItem("snapdesk-bahasa") || "id";
   document.documentElement.dir = ["ar", "fa"].includes(document.documentElement.lang) ? "rtl" : "ltr";

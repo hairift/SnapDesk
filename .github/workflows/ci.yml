@@ -15,6 +15,9 @@ jobs:
       - name: Uji inti
         shell: cmd
         run: keluaran\uji_inti.exe
+      - name: Uji parser JSON
+        shell: cmd
+        run: keluaran\uji_jsonmini.exe
 
   linux:
     runs-on: ubuntu-latest

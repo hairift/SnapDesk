@@ -1,6 +1,7 @@
 #include "../src/masukan/masukan.h"
 
 #include <X11/Xlib.h>
+#include <X11/keysym.h>
 #include <X11/extensions/XTest.h>
 #include <string.h>
 #include <stdlib.h>

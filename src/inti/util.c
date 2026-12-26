@@ -96,12 +96,8 @@ void sd_buat_token(char *keluar, size_t ukuran)
     }
 }
 
-int sd_muat_pengaturan(SdPengaturan *p)
+static void pengaturan_dasar(SdPengaturan *p)
 {
-    char jalur[560];
-    FILE *f;
-    char baris[256];
-
     memset(p, 0, sizeof(*p));
     p->porto = SNAPDESK_PORTO_BAWAAN;
     p->mode_gambar = SD_MODE_TAJAM;
@@ -109,6 +105,21 @@ int sd_muat_pengaturan(SdPengaturan *p)
     p->fps_target = 20;
     p->audio_aktif = 1;
     p->izinkan_kendali = 1;
+}
+
+void sd_pengaturan_lokal(SdPengaturan *p)
+{
+    pengaturan_dasar(p);
+    p->lokal_sementara = 1;
+    sd_putar_rahasia(p);
+}
+
+int sd_muat_pengaturan(SdPengaturan *p)
+{
+    char jalur[560];
+    FILE *f;
+    char baris[256];
+    pengaturan_dasar(p);
     sd_jalur_data(p->folder_data, sizeof(p->folder_data));
 
     jalur_berkas_pengaturan(jalur, sizeof(jalur));
@@ -152,6 +163,7 @@ int sd_simpan_pengaturan(const SdPengaturan *p)
 {
     char jalur[560];
     FILE *f;
+    if (p->lokal_sementara) return 0;
     jalur_berkas_pengaturan(jalur, sizeof(jalur));
     f = fopen(jalur, "w");
     if (!f) return -1;

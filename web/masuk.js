@@ -1,10 +1,19 @@
 const formulir = document.getElementById("formulir-masuk");
 const pesan = document.getElementById("pesan-galat");
 
+const isian = document.getElementById("kode");
+const tombol = formulir.querySelector("button");
+isian.addEventListener("input", () => {
+  isian.removeAttribute("aria-invalid");
+  pesan.textContent = "";
+});
+
 formulir.addEventListener("submit", async (acara) => {
   acara.preventDefault();
   pesan.textContent = "";
-  const kode = document.getElementById("kode").value.trim();
+  if (tombol.disabled) return;
+  const kode = isian.value.trim().toUpperCase();
+  tombol.disabled = true;
   try {
     const jawab = await fetch("/api/masuk", {
       method: "POST",
@@ -15,12 +24,17 @@ formulir.addEventListener("submit", async (acara) => {
       pesan.textContent = teks("terlaluBanyak");
       return;
     }
+    if (jawab.status >= 500) throw new Error("host");
     if (!jawab.ok) {
+      isian.setAttribute("aria-invalid", "true");
+      isian.select();
       pesan.textContent = teks("kodeSalah");
       return;
     }
     location.href = "/";
   } catch (galat) {
     pesan.textContent = teks("gagalJaringan");
+  } finally {
+    tombol.disabled = false;
   }
 });

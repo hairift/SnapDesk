@@ -80,7 +80,7 @@ int sd_audio_ambil(short *cuplik, int maks_cuplik, int *laju, int *kanal)
         DWORD bendera = 0;
         UINT32 i, c;
         if (FAILED(g_tangkap->lpVtbl->GetBuffer(g_tangkap, &data, &bingkai, &bendera, NULL, NULL))) break;
-        for (i = 0; i < bingkai && ditulis + g_fmt->nChannels <= (UINT32)maks_cuplik; i++) {
+        for (i = 0; i < bingkai && ditulis + g_fmt->nChannels <= maks_cuplik; i++) {
             for (c = 0; c < (UINT32)g_fmt->nChannels; c++) {
                 float v = 0;
                 if (bendera & AUDCLNT_BUFFERFLAGS_SILENT) v = 0;

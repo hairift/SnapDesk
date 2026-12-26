@@ -16,6 +16,8 @@ copy /Y "%KELUAR%\snapdesk.exe" "%PAKET%\snapdesk.exe" >nul
 if exist "%KELUAR%\snapdesk.ico" copy /Y "%KELUAR%\snapdesk.ico" "%PAKET%\snapdesk.ico" >nul
 if exist "%PAKET%\web" rmdir /S /Q "%PAKET%\web"
 xcopy /E /I /Y "%AKAR%\web" "%PAKET%\web" >nul
+copy /Y "%AKAR%\THIRD_PARTY_LICENSES.md" "%PAKET%\" >nul
+copy /Y "%AKAR%\pihak_ketiga\qrcodegen\qrcodegen.h" "%PAKET%\qrcodegen-LICENSE.txt" >nul
 copy /Y "%AKAR%\LICENSE" "%PAKET%\LICENSE" >nul
 copy /Y "%~dp0MULAI.txt" "%PAKET%\MULAI.txt" >nul
 

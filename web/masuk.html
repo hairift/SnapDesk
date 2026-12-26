@@ -3,41 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masuk ke SnapDesk</title>
+  <meta name="theme-color" content="#00675f">
+  <title>SnapDesk</title>
   <link rel="icon" href="aset/ikon-32.png">
   <link rel="stylesheet" href="gaya.css">
 </head>
 <body>
   <main class="lembar">
     <section class="sisi-merek">
-      <div>
-        <div class="merek">
-          <img src="aset/ikon-180.png" width="64" height="64" alt="Logo SnapDesk">
-          <div>
-            <h1>SnapDesk</h1>
-            <p data-i18n="tagline">Meja kerja yang bisa dibuka dari jauh</p>
-          </div>
-        </div>
-        <ul class="daftar-fitur">
-          <li>Host native di Windows, Linux, dan macOS</li>
-          <li>Penampil di peramban, termasuk HP</li>
-          <li>Papan klip, berkas, dan suara</li>
-        </ul>
+      <div class="merek">
+        <img src="aset/ikon-180.png" width="48" height="48" alt="">
+        <h1>SnapDesk</h1>
       </div>
-      <p class="catatan-kaki" data-i18n="catatanLan">Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.</p>
+      <div class="pasangan">
+        <svg viewBox="0 0 460 254" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="laut" x2=".8" y2="1">
+              <stop stop-color="#00b99c"/><stop offset="1" stop-color="#005457"/>
+            </linearGradient>
+            <clipPath id="layar"><rect x="38" y="30" width="254" height="146" rx="7"/></clipPath>
+            <g id="latar">
+              <rect width="305" height="180" fill="url(#laut)"/>
+              <path d="M0 150Q97 200 178 87T340 10V200H0Z" fill="#5ff4c7" opacity=".4"/>
+              <path d="M0 140Q92 202 180 125T310 62V200H0Z" fill="#006a69"/>
+              <path d="M0 158Q93 206 180 150T310 103V200H0Z" fill="#004c51"/>
+            </g>
+          </defs>
+          <g stroke="#c9fff0" stroke-width="2">
+            <path d="M140 188L133 224H197L190 188" fill="#72bcb1"/>
+            <rect x="28" y="20" width="274" height="176" rx="15" fill="#e4fff7"/>
+            <rect x="106" y="222" width="118" height="7" rx="3.5" fill="#e4fff7"/>
+            <rect x="354" y="82" width="82" height="147" rx="15" fill="#012f32"/>
+            <path d="M303 128H352" stroke-dasharray="4 5"/>
+          </g>
+          <g clip-path="url(#layar)"><use href="#latar"/></g>
+          <svg x="360" y="88" width="70" height="135" viewBox="153 27 70 135" style="border-radius:10px">
+            <use href="#latar"/>
+          </svg>
+          <path d="M381 91h28" stroke="#012f32" stroke-width="8" stroke-linecap="round"/>
+          <path d="M383 217h24" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="165" cy="186" r="3" fill="#008773"/>
+          <g fill="#fff" stroke="#044" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M157 85l8 38 8-12 15-2Z"/>
+            <path d="M382 139l5 24 5-8 10-1Z"/>
+          </g>
+          <g fill="#81ffda">
+            <path d="M337 20q1 18 17 19-16 1-17 19-1-18-17-19 16-1 17-19"/>
+            <path d="M365 11q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11"/>
+          </g>
+        </svg>
+        <p data-i18n="tagline">Meja kerja yang bisa dibuka dari jauh</p>
+      </div>
     </section>
     <section class="sisi-masuk">
+      <div class="bahasa">
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>
+        </svg>
+        <label class="sr-only" for="bahasa" data-i18n="labelBahasa">Bahasa</label>
+        <select id="bahasa"></select>
+      </div>
       <form class="kartu-masuk" id="formulir-masuk">
         <h2 data-i18n="judulMasuk">Masukkan kode akses</h2>
-        <p data-i18n="bantuanMasuk">Kode ada di panel SnapDesk pada komputer yang dikendalikan.</p>
+        <p id="bantuan" data-i18n="bantuanMasuk">Kode ada di panel SnapDesk pada komputer yang dikendalikan.</p>
         <label for="kode" data-i18n="labelKode">Kode akses</label>
-        <input id="kode" name="kode" type="text" inputmode="text" autocomplete="one-time-code" maxlength="12" required>
-        <button class="tombol tombol-utama" type="submit" data-i18n="tombolMasuk">Buka meja</button>
-        <p class="pesan-galat" id="pesan-galat" role="alert"></p>
-        <p>
-          <label for="bahasa" data-i18n="labelBahasa">Bahasa</label>
-          <select id="bahasa"></select>
-        </p>
+        <input id="kode" name="kode" type="text" dir="ltr" spellcheck="false" autocapitalize="characters"
+               autocomplete="one-time-code" maxlength="12" placeholder="········" required aria-describedby="bantuan pesan-galat">
+        <button class="tombol tombol-utama" type="submit">
+          <span data-i18n="tombolMasuk">Buka meja</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+        <p id="pesan-galat" role="alert"></p>
+        <div class="catatan-kaki">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+            <path d="M12 2L3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="M12 7v6m0 2v2"/>
+          </svg>
+          <span data-i18n="catatanLan">Pakai di jaringan yang Anda percaya. Jangan buka port ini ke internet publik.</span>
+        </div>
       </form>
     </section>
   </main>

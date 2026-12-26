@@ -57,8 +57,8 @@ int sd_bangunkan(const char *mac_atau_siaran)
     memset(&tujuan, 0, sizeof(tujuan));
     tujuan.sin_family = AF_INET;
     tujuan.sin_port = htons(9);
-    tujuan.sin_addr.s_addr = inet_addr("255.255.255.255");
-    sendto(s, (char *)paket, 102, 0, (struct sockaddr *)&tujuan, sizeof(tujuan));
+    tujuan.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+    int terkirim = sendto(s, (char *)paket, 102, 0, (struct sockaddr *)&tujuan, sizeof(tujuan));
     closesocket(s);
-    return 0;
+    return terkirim == sizeof(paket) ? 0 : -1;
 }

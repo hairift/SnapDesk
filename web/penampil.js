@@ -26,9 +26,9 @@ const urutanMode = ["teks", "seimbang", "gerak"];
 let jedaSambung = 800;
 let waktuPing = 0;
 let latensiMs = 0;
-let fpsTerakhir = 0;
 let toastJam = 0;
 let pcWebrtc = null;
+let dukungWebrtc = false;
 let webrtcAktif = false;
 const videoWebrtc = document.getElementById("video-webrtc");
 const statusWebrtc = document.getElementById("status-webrtc");
@@ -42,15 +42,32 @@ function tampilToast(pesan) {
 
 function kualitasSambungan() {
   if (!soket || soket.readyState !== 1) return teks("terputus");
-  if (fpsTerakhir >= 12 && latensiMs > 0 && latensiMs < 80) return teks("kualitasBagus");
-  if (fpsTerakhir >= 6) return teks("kualitasSedang");
-  return teks("kualitasLemah");
+  // DXGI menahan bingkai yang tidak berubah, jadi fps rendah bisa berarti layar diam.
+  if (!latensiMs) return teks("tersambung");
+  if (latensiMs < 80) return teks("kualitasBagus");
+  return teks(latensiMs < 180 ? "kualitasSedang" : "kualitasLemah");
 }
 
 function tutupLaci() {
-  document.getElementById("laci-papan").classList.remove("buka");
-  document.getElementById("laci-berkas").classList.remove("buka");
-  document.getElementById("laci-atur").classList.remove("buka");
+  document.querySelectorAll(".laci.buka").forEach((laci) => {
+    laci.classList.remove("buka");
+    document.querySelector('[aria-controls="' + laci.id + '"]').setAttribute("aria-expanded", "false");
+  });
+}
+
+for (const nama of ["atur", "papan", "berkas"]) {
+  const laci = document.getElementById("laci-" + nama);
+  const tombol = document.getElementById("tombol-" + nama);
+  tombol.setAttribute("aria-controls", laci.id);
+  tombol.setAttribute("aria-expanded", "false");
+  tombol.addEventListener("click", () => {
+    const buka = !laci.classList.contains("buka");
+    tutupLaci();
+    if (!buka) return;
+    tombol.setAttribute("aria-expanded", "true");
+    laci.classList.add("buka");
+    if (nama === "berkas") muatDaftarBerkas();
+  });
 }
 
 function kirim(objek) {
@@ -227,6 +244,7 @@ async function muatStatus() {
   const jawab = await fetch("/api/status");
   if (!jawab.ok) throw new Error("status");
   const data = await jawab.json();
+  dukungWebrtc = Boolean(data.webrtc);
   pilihLayar.innerHTML = "";
   (data.layar || []).forEach((layar) => {
     const opsi = document.createElement("option");
@@ -238,9 +256,19 @@ async function muatStatus() {
   });
 }
 
-function gambarWebrtc() {
-  if (!pcWebrtc) return;
-  if (videoWebrtc.videoWidth) {
+function tutupWebrtc() {
+  const lama = pcWebrtc;
+  pcWebrtc = null;
+  webrtcAktif = false;
+  videoWebrtc.srcObject = null;
+  lama?.close();
+  if (statusWebrtc) statusWebrtc.textContent = "Video: WebSocket";
+}
+
+function gambarWebrtc(peer, waktuLalu = -1) {
+  if (peer !== pcWebrtc) return;
+  if (videoWebrtc.readyState >= 2 && videoWebrtc.videoWidth && waktuLalu !== videoWebrtc.currentTime) {
+    waktuLalu = videoWebrtc.currentTime;
     if (kanvas.width !== videoWebrtc.videoWidth || kanvas.height !== videoWebrtc.videoHeight) {
       kanvas.width = videoWebrtc.videoWidth;
       kanvas.height = videoWebrtc.videoHeight;
@@ -250,50 +278,50 @@ function gambarWebrtc() {
     if (statusWebrtc) statusWebrtc.textContent = "WebRTC: tersambung";
     selesaiGambar(kanvas.width, kanvas.height);
   }
-  if (pcWebrtc) requestAnimationFrame(gambarWebrtc);
+  const lanjut = () => gambarWebrtc(peer, waktuLalu);
+  if (videoWebrtc.requestVideoFrameCallback) videoWebrtc.requestVideoFrameCallback(lanjut);
+  else requestAnimationFrame(lanjut);
 }
 
 async function mulaiWebrtc() {
-  if (!window.RTCPeerConnection || !soket || soket.readyState !== 1) return;
+  tutupWebrtc();
+  if (!dukungWebrtc || !window.RTCPeerConnection || soket?.readyState !== 1) return;
+  let peer;
   try {
-    if (pcWebrtc) pcWebrtc.close();
-    webrtcAktif = false;
-    pcWebrtc = new RTCPeerConnection({ iceServers: [] });
-    pcWebrtc.addTransceiver("video", { direction: "recvonly" });
-    pcWebrtc.ontrack = (acara) => {
-      videoWebrtc.srcObject = acara.streams[0] || new MediaStream([acara.track]);
-      videoWebrtc.play().catch(() => {});
-      if (statusWebrtc) statusWebrtc.textContent = "WebRTC: trek diterima";
-      gambarWebrtc();
+    peer = new RTCPeerConnection({ iceServers: [] });
+    pcWebrtc = peer;
+    peer.addTransceiver("video", { direction: "recvonly" });
+    peer.ontrack = ({ streams, track }) => {
+      if (peer !== pcWebrtc) return;
+      videoWebrtc.srcObject = streams[0] || new MediaStream([track]);
+      track.onended = () => { if (peer === pcWebrtc) tutupWebrtc(); };
+      videoWebrtc.play().then(() => gambarWebrtc(peer)).catch(track.onended);
     };
-    pcWebrtc.onicecandidate = (acara) => {
-      if (acara.candidate) kirim({ jenis: "webrtc-ice", kandidat: acara.candidate.candidate });
+    peer.onicecandidate = ({ candidate }) => {
+      if (peer === pcWebrtc && candidate) kirim({ jenis: "webrtc-ice", kandidat: candidate.candidate });
     };
-    pcWebrtc.onconnectionstatechange = () => {
-      if (!pcWebrtc) return;
-      if (pcWebrtc.connectionState === "failed" || pcWebrtc.connectionState === "disconnected") {
-        webrtcAktif = false;
-        if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
-      }
+    peer.onconnectionstatechange = () => {
+      if (peer === pcWebrtc && ["failed", "disconnected"].includes(peer.connectionState)) tutupWebrtc();
     };
-    const tawar = await pcWebrtc.createOffer();
-    await pcWebrtc.setLocalDescription(tawar);
+    const tawar = await peer.createOffer();
+    await peer.setLocalDescription(tawar);
+    if (peer !== pcWebrtc) return;
     kirim({ jenis: "webrtc-tawar", sdp: tawar.sdp });
     if (statusWebrtc) statusWebrtc.textContent = "WebRTC: menyambung";
-  } catch (galat) {
-    webrtcAktif = false;
-    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+    setTimeout(() => { if (peer === pcWebrtc && !webrtcAktif) tutupWebrtc(); }, 8000);
+  } catch {
+    if (peer === pcWebrtc) tutupWebrtc();
   }
 }
 
 async function terimaJawabanWebrtc(teksJson) {
+  const peer = pcWebrtc;
+  if (!peer) return;
   try {
-    const data = JSON.parse(teksJson);
-    if (!pcWebrtc || !data.sdp) return;
-    await pcWebrtc.setRemoteDescription({ type: "answer", sdp: data.sdp });
-  } catch (galat) {
-    webrtcAktif = false;
-    if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+    const { sdp } = JSON.parse(teksJson);
+    await peer.setRemoteDescription({ type: "answer", sdp });
+  } catch {
+    if (peer === pcWebrtc) tutupWebrtc();
   }
 }
 
@@ -304,6 +332,8 @@ function sambung() {
   soket.onopen = () => {
     statusMuat.hidden = true;
     statusGalat.hidden = true;
+    window.mulaiMuat = Date.now();
+    bingkaiTerakhir = 0;
     jedaSambung = 800;
     kirim({ jenis: "mode", nilai: modeGambar });
     kirim({ jenis: "kodek", nilai: window.VideoDecoder ? "h264" : "jpeg" });
@@ -314,18 +344,21 @@ function sambung() {
   };
   soket.onmessage = (acara) => {
     if (acara.data instanceof ArrayBuffer) {
-      if (!webrtcAktif) tampilkanPaket(acara.data);
+      const jenis = new Uint8Array(acara.data)[0];
+      if (!webrtcAktif || (jenis !== 1 && jenis !== 4)) tampilkanPaket(acara.data);
     } else if (typeof acara.data === "string" && acara.data.indexOf("webrtc-jawab") !== -1) {
       terimaJawabanWebrtc(acara.data);
     } else if (typeof acara.data === "string" && acara.data.indexOf("webrtc-galat") !== -1) {
-      webrtcAktif = false;
-      if (statusWebrtc) statusWebrtc.textContent = "WebRTC: cadangan WebSocket";
+      tutupWebrtc();
     } else if (typeof acara.data === "string" && acara.data.indexOf("ping") !== -1) {
       latensiMs = Math.max(1, Date.now() - waktuPing);
     }
   };
   soket.onclose = () => {
     const pesan = navigator.onLine ? teks("hostMati") : teks("jaringanPutus");
+    statusKosong.hidden = true;
+    tutupWebrtc();
+    latensiMs = 0;
     statusGalat.hidden = false;
     statusGalat.textContent = `${pesan} ${teks("cobaLagiDalam")} ${Math.round(jedaSambung / 1000)} dtk.`;
     tampilToast(pesan);
@@ -339,11 +372,15 @@ kanvas.addEventListener("mousemove", (acara) => {
   const t = koordinat(acara);
   kirim({ jenis: "gerak", x: t.x, y: t.y });
 });
+const tombolTurun = new Set();
 kanvas.addEventListener("mousedown", (acara) => {
+  tutupLaci();
+  tombolTurun.add(acara.button);
   const t = koordinat(acara);
   kirim({ jenis: "tombol", tombol: acara.button, turun: 1, x: t.x, y: t.y });
 });
 window.addEventListener("mouseup", (acara) => {
+  if (!tombolTurun.delete(acara.button)) return;
   kirim({ jenis: "tombol", tombol: acara.button, turun: 0 });
 });
 kanvas.addEventListener("contextmenu", (acara) => acara.preventDefault());
@@ -372,20 +409,33 @@ kanvas.addEventListener("touchend", (acara) => {
   }
 });
 
+kanvas.addEventListener("touchcancel", () => {
+  if (seretAktif) kirim({ jenis: "tombol", tombol: 0, turun: 0 });
+});
+
+const kunciTurun = new Set();
 window.addEventListener("keydown", (acara) => {
-  if (acara.target.tagName === "INPUT" || acara.target.tagName === "SELECT") return;
+  if (acara.defaultPrevented || acara.target.closest?.("input, select, button, a, textarea")) return;
+  if (acara.key === "Tab" || document.querySelector(".laci.buka")) return;
   acara.preventDefault();
+  kunciTurun.add(acara.code);
   kirim({ jenis: "papan", kode: acara.code, turun: 1 });
 });
 window.addEventListener("keyup", (acara) => {
-  if (acara.target.tagName === "INPUT" || acara.target.tagName === "SELECT") return;
-  kirim({ jenis: "papan", kode: acara.code, turun: 0 });
+  if (kunciTurun.delete(acara.code)) kirim({ jenis: "papan", kode: acara.code, turun: 0 });
+});
+window.addEventListener("blur", () => {
+  for (const kode of kunciTurun) kirim({ jenis: "papan", kode, turun: 0 });
+  for (const tombol of tombolTurun) kirim({ jenis: "tombol", tombol, turun: 0 });
+  kunciTurun.clear();
+  tombolTurun.clear();
 });
 
 document.getElementById("tombol-mode").addEventListener("click", (acara) => {
   const i = urutanMode.indexOf(modeGambar);
   modeGambar = urutanMode[(i + 1) % urutanMode.length];
   const kunci = modeGambar === "teks" ? "modeTeks" : modeGambar === "gerak" ? "modeGerak" : "modeSeimbang";
+  acara.currentTarget.dataset.i18n = kunci;
   acara.currentTarget.textContent = teks(kunci);
   kirim({ jenis: "mode", nilai: modeGambar });
 });
@@ -400,17 +450,16 @@ document.getElementById("tombol-tema").addEventListener("click", () => {
 });
 document.getElementById("tombol-cad").addEventListener("click", () => kirim({ jenis: "cad" }));
 document.getElementById("tombol-virtual").addEventListener("click", async () => {
-  const jawab = await fetch("/api/status");
-  const data = await jawab.json();
-  if (data.virtual) kirim({ jenis: "virtual", nilai: "hapus" });
-  else kirim({ jenis: "virtual", nilai: "tambah", lebar: 1280, tinggi: 720 });
-  setTimeout(() => { muatStatus().catch(() => {}); }, 300);
-});
-document.getElementById("tombol-atur").addEventListener("click", () => {
-  const laci = document.getElementById("laci-atur");
-  const buka = !laci.classList.contains("buka");
-  tutupLaci();
-  if (buka) laci.classList.add("buka");
+  try {
+    const jawab = await fetch("/api/status");
+    if (!jawab.ok) throw new Error("status");
+    const data = await jawab.json();
+    if (data.virtual) kirim({ jenis: "virtual", nilai: "hapus" });
+    else kirim({ jenis: "virtual", nilai: "tambah", lebar: 1280, tinggi: 720 });
+    setTimeout(() => { muatStatus().catch(() => tampilToast(teks("gagalJaringan"))); }, 300);
+  } catch {
+    tampilToast(teks("gagalJaringan"));
+  }
 });
 document.getElementById("tombol-penuh").addEventListener("click", async () => {
   try {
@@ -422,28 +471,18 @@ document.getElementById("tombol-penuh").addEventListener("click", async () => {
 });
 pilihLayar.addEventListener("change", () => kirim({ jenis: "layar", indeks: Number(pilihLayar.value) }));
 
-document.getElementById("tombol-papan").addEventListener("click", () => {
-  const laci = document.getElementById("laci-papan");
-  const buka = !laci.classList.contains("buka");
-  tutupLaci();
-  if (buka) laci.classList.add("buka");
-});
-document.getElementById("tombol-berkas").addEventListener("click", async () => {
-  const laci = document.getElementById("laci-berkas");
-  const buka = !laci.classList.contains("buka");
-  tutupLaci();
-  if (buka) {
-    laci.classList.add("buka");
-    await muatDaftarBerkas();
-  }
-});
 document.getElementById("kirim-papan").addEventListener("click", () => {
   kirim({ jenis: "salin", nilai: document.getElementById("isi-papan").value });
   tampilToast(teks("kirimPapan"));
 });
 document.getElementById("ambil-papan").addEventListener("click", async () => {
-  const jawab = await fetch("/api/papan");
-  document.getElementById("isi-papan").value = await jawab.text();
+  try {
+    const jawab = await fetch("/api/papan");
+    if (!jawab.ok) throw new Error("papan");
+    document.getElementById("isi-papan").value = await jawab.text();
+  } catch {
+    tampilToast(teks("gagalJaringan"));
+  }
 });
 
 async function muatDaftarBerkas() {
@@ -452,7 +491,9 @@ async function muatDaftarBerkas() {
   daftar.innerHTML = "";
   try {
     const jawab = await fetch(`/api/berkas?jenis=${jenis}`);
+    if (!jawab.ok) throw new Error("berkas");
     const data = await jawab.json();
+    if (jenis !== folder.value) return;
     if (!data.length) {
       document.getElementById("status-berkas").textContent = teks("folderKosong");
       return;
@@ -472,21 +513,34 @@ async function muatDaftarBerkas() {
   }
 }
 
+const folder = document.getElementById("jenis-folder");
+folder.addEventListener("change", muatDaftarBerkas);
 document.getElementById("pilih-berkas").addEventListener("change", async (acara) => {
-  const jenis = document.getElementById("jenis-folder").value;
-  for (const berkas of acara.target.files) {
-    document.getElementById("status-berkas").textContent = `${teks("mengunggah")} ${berkas.name}`;
-    await fetch("/api/unggah", {
-      method: "POST",
-      headers: {
-        "X-Nama-Berkas": berkas.name,
-        "X-Jenis-Folder": jenis
-      },
-      body: berkas
-    });
+  const pilihan = acara.target;
+  const status = document.getElementById("status-berkas");
+  if (!pilihan.files.length) return;
+  pilihan.disabled = folder.disabled = true;
+  try {
+    for (const berkas of pilihan.files) {
+      status.textContent = teks("mengunggah") + " " + berkas.name;
+      const jawab = await fetch("/api/unggah", {
+        method: "POST",
+        headers: {
+          "X-Nama-Berkas": berkas.name,
+          "X-Jenis-Folder": folder.value
+        },
+        body: berkas
+      });
+      if (!jawab.ok) throw new Error("unggah");
+    }
+    tampilToast(teks("unggahSelesai"));
+    await muatDaftarBerkas();
+  } catch {
+    status.textContent = teks("gagalJaringan");
+  } finally {
+    pilihan.value = "";
+    pilihan.disabled = folder.disabled = false;
   }
-  document.getElementById("status-berkas").textContent = teks("unggahSelesai");
-  muatDaftarBerkas();
 });
 
 document.getElementById("sentuh-kiri").addEventListener("click", () => {
@@ -518,11 +572,15 @@ document.getElementById("sentuh-atas").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (acara) => {
-  if (acara.key === "Escape") tutupLaci();
+  if (acara.key === "Escape" && document.querySelector(".laci.buka")) {
+    acara.preventDefault();
+    document.querySelector('[aria-expanded="true"]').focus();
+    tutupLaci();
+  }
 });
 
 setInterval(() => {
-  if (!bingkaiTerakhir && Date.now() - (window.mulaiMuat || Date.now()) > 4000) {
+  if (statusGalat.hidden && !bingkaiTerakhir && Date.now() - (window.mulaiMuat || Date.now()) > 4000) {
     statusKosong.hidden = false;
   }
 }, 2000);
@@ -530,7 +588,6 @@ setInterval(() => {
 setInterval(() => {
   const mbps = (byteDetik * 8 / 1000000).toFixed(1);
   const res = kanvas.width && kanvas.height ? `${kanvas.width}x${kanvas.height}` : "--";
-  fpsTerakhir = bingkaiDetik;
   const latensi = latensiMs ? `${latensiMs} ms` : "-- ms";
   statusSambungan.textContent = `${bingkaiDetik} fps · ${mbps} Mbps · ${res} · ${latensi} · ${kualitasSambungan()}`;
   bingkaiDetik = 0;

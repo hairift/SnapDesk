@@ -1,16 +1,22 @@
-from PIL import Image
+"""Render ikon vektor dengan Chromium. Dependensi sama dengan perekam demo."""
+from io import BytesIO
 from pathlib import Path
 
-akar = Path(r"D:\Project-Kuliah\SnapDesk")
-logo = Image.open(akar / "docs/aset/logo.jpg").convert("RGBA")
-maskot = Image.open(akar / "docs/aset/maskot.jpg").convert("RGBA")
-logo.save(akar / "docs/aset/logo.png")
-maskot.save(akar / "docs/aset/maskot.png")
-logo.resize((180, 180), Image.Resampling.LANCZOS).save(akar / "web/aset/ikon-180.png")
-logo.resize((32, 32), Image.Resampling.LANCZOS).save(akar / "web/aset/ikon-32.png")
-logo.resize((192, 192), Image.Resampling.LANCZOS).save(akar / "web/aset/ikon-192.png")
-logo.resize((512, 512), Image.Resampling.LANCZOS).save(akar / "web/aset/ikon-512.png")
-ukuran = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-logo.save(akar / "docs/aset/snapdesk.ico", sizes=ukuran)
-logo.save(akar / "src/platform/windows/snapdesk.ico", sizes=ukuran)
-print("aset siap", logo.size)
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+akar = Path(__file__).resolve().parents[1]
+aset = akar / "docs/aset"
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    halaman = browser.new_page(viewport={"width": 1024, "height": 1024})
+    halaman.set_content("<style>body{margin:0}svg{width:100%;height:100%}</style>" +
+                        (aset / "logo.svg").read_text(encoding="utf-8-sig"))
+    logo = Image.open(BytesIO(halaman.screenshot(omit_background=True)))
+    logo.load()
+    browser.close()
+logo.save(aset / "logo.png")
+for sisi in (32, 180, 192, 512):
+    logo.resize((sisi, sisi), Image.Resampling.LANCZOS).save(akar / f"web/aset/ikon-{sisi}.png")
+for lokasi in (aset, akar / "src/platform/windows"):
+    logo.save(lokasi / "snapdesk.ico", sizes=[(n, n) for n in (16, 32, 48, 64, 128, 256)])

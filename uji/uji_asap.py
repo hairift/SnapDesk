@@ -16,7 +16,7 @@ for baris in pengaturan.read_text(encoding="utf-8").splitlines():
     if baris.startswith("token="):
         token = baris.split("=", 1)[1]
 
-print("kode", kode)
+
 
 # login salah
 req = urllib.request.Request(DASAR + "/api/masuk", data=json.dumps({"kode": "XXXXXX"}).encode(), method="POST")
@@ -32,7 +32,7 @@ req = urllib.request.Request(DASAR + "/api/masuk", data=json.dumps({"kode": kode
 req.add_header("Content-Type", "application/json")
 with urllib.request.urlopen(req) as jawab:
     cookie = jawab.headers.get("Set-Cookie", "")
-    print("login benar", jawab.status, cookie.split(";")[0])
+    print("login benar", jawab.status)
 
 # status
 req = urllib.request.Request(DASAR + "/api/status")

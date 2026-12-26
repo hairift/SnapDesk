@@ -28,6 +28,7 @@ static void cetak_bantuan(void)
     puts("SnapDesk " SNAPDESK_VERSI);
     puts("Pakai:");
     puts("  snapdesk                 buka panel");
+    puts("  snapdesk lokal           panel sementara khusus 127.0.0.1");
     puts("  snapdesk mulai           nyalakan host tanpa panel");
     puts("  snapdesk status          cetak status");
     puts("  snapdesk bangunkan MAC   kirim Wake-on-LAN");
@@ -189,7 +190,8 @@ int main(int argc, char **argv)
     SdStatusLangsung status;
     int cli;
 
-    if (argc >= 2) {
+    int lokal = argc >= 2 && strcmp(argv[1], "lokal") == 0;
+    if (argc >= 2 && !lokal) {
         siapkan_konsol_cli();
         cli = mode_cli(argc, argv);
         if (cli >= 0) return cli;
@@ -202,7 +204,8 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    sd_muat_pengaturan(&atur);
+    if (lokal) sd_pengaturan_lokal(&atur);
+    else sd_muat_pengaturan(&atur);
     memset(&status, 0, sizeof(status));
     if (sd_peladen_mulai(&atur, &status) != 0) {
         MessageBoxA(NULL, status.pesan_galat, "SnapDesk", MB_ICONERROR);

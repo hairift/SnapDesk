@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>SnapDesk</title>
+  <defs>
+    <linearGradient id="sea" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#003c46"/><stop offset=".58" stop-color="#008479"/><stop offset="1" stop-color="#24c7a3"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#sea)"/>
+  <path d="M54 76h20l3 20H51z" fill="#97edda"/>
+  <path d="M42 97h44" stroke="#effffa" stroke-width="8" stroke-linecap="round"/>
+  <rect x="20" y="29" width="88" height="58" rx="12" fill="#003941" opacity=".42"/>
+  <rect x="20" y="24" width="88" height="58" rx="12" fill="#f3fffb"/>
+  <g fill="#005252"><circle cx="48" cy="47" r="5"/><circle cx="80" cy="47" r="5"/></g>
+  <path d="M53 60q11 13 22 0" stroke="#005252" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  <path d="M101 74Q102 91 118 92Q102 94 101 111Q99 94 84 92Q99 91 101 74" fill="#83ffce" stroke="#006b64" stroke-width="3"/>
+</svg>

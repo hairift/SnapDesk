@@ -22,6 +22,14 @@ int main(void)
     char teks[32];
     char kunci[64];
     double angka = 0;
+    SdPengaturan lokal;
+    char token[65];
+    sd_pengaturan_lokal(&lokal);
+    harap(lokal.lokal_sementara && lokal.porto == 7455, "pengaturan lokal sementara");
+    harap(strlen(lokal.kode_akses) == 8 && strlen(lokal.token_sesi) == 64, "rahasia lokal");
+    strcpy(token, lokal.token_sesi);
+    sd_putar_kode_akses(&lokal);
+    harap(sd_kode_masih_berlaku(&lokal) && !strcmp(token, lokal.token_sesi), "rotasi mempertahankan sesi");
 
     harap(sd_json_teks("{\"kode\":\"ABC123\"}", "kode", teks, sizeof(teks)) == 0, "json teks");
     harap(strcmp(teks, "ABC123") == 0, "json isi");

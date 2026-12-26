@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define SECURITY_WIN32
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <wincrypt.h>
 #include <schannel.h>
@@ -344,8 +345,8 @@ int sd_webrtc_ice_jauh(const char *kandidat)
     memset(&g_jauh, 0, sizeof(g_jauh));
     g_jauh.sin_family = AF_INET;
     g_jauh.sin_port = htons((u_short)porto);
-    g_jauh.sin_addr.s_addr = inet_addr(ip);
-    g_ada_jauh = g_jauh.sin_addr.s_addr != INADDR_NONE;
+    g_ada_jauh = InetPtonA(AF_INET, ip, &g_jauh.sin_addr) == 1 &&
+                 g_jauh.sin_addr.s_addr != INADDR_NONE;
     return g_ada_jauh ? 0 : -1;
 }
 

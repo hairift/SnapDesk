@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define SNAPDESK_VERSI "0.2.2"
+#define SNAPDESK_VERSI "0.3.0"
 #define SNAPDESK_PORTO_BAWAAN 7455
 #define SNAPDESK_NAMA "SnapDesk"
 
@@ -38,6 +38,7 @@ typedef struct {
     int fps_target;
     int audio_aktif;
     int izinkan_kendali;
+    int lokal_sementara;
     char kode_akses[16];
     char token_sesi[65];
     long kode_waktu;
@@ -59,6 +60,7 @@ typedef struct {
 
 void sd_log(const char *fmt, ...);
 void sd_jalur_data(char *keluar, size_t ukuran);
+void sd_pengaturan_lokal(SdPengaturan *p);
 int sd_muat_pengaturan(SdPengaturan *p);
 int sd_simpan_pengaturan(const SdPengaturan *p);
 void sd_buat_kode_acak(char *keluar, size_t panjang);

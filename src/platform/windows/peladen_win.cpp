@@ -29,6 +29,14 @@ static SOCKET g_dengar = INVALID_SOCKET;
 static volatile int g_jalan = 0;
 static HANDLE g_utas = NULL;
 static CRITICAL_SECTION g_kunci;
+static SRWLOCK kunci_pengaturan = SRWLOCK_INIT;
+
+void sd_peladen_ganti_kode(void)
+{
+    AcquireSRWLockExclusive(&kunci_pengaturan);
+    sd_putar_kode_akses(g_atur);
+    ReleaseSRWLockExclusive(&kunci_pengaturan);
+}
 static char g_folder_web[MAX_PATH];
 static volatile LONG g_koneksi = 0;
 static int g_minta_h264 = 0;
@@ -68,6 +76,7 @@ static int soket_siap_kirim(SOCKET s)
 
 static void terapkan_mode(const char *nilai)
 {
+    AcquireSRWLockExclusive(&kunci_pengaturan);
     if (strcmp(nilai, "hemat") == 0 || strcmp(nilai, "gerak") == 0) {
         g_atur->mode_gambar = strcmp(nilai, "gerak") == 0 ? SD_MODE_GERAK : SD_MODE_HEMAT;
         g_atur->kualitas_jpeg = 50;
@@ -92,6 +101,7 @@ static void terapkan_mode(const char *nilai)
     g_kualitas_jalan = g_atur->kualitas_jpeg;
     g_kirim_lambat = 0;
     sd_simpan_pengaturan(g_atur);
+    ReleaseSRWLockExclusive(&kunci_pengaturan);
 }
 
 static void kirim_http(SOCKET s, int kode, const char *jenis, const char *ekstra,
@@ -733,6 +743,11 @@ static void proses_webrtc(SOCKET s, const char *json)
     char jawab[4096];
     char aman[8192];
     char pesan[9000];
+    if (g_atur->lokal_sementara) {
+        const char galat[] = "{\"jenis\":\"webrtc-galat\"}";
+        ws_kirim(s, 1, (const unsigned char *)galat, sizeof(galat) - 1);
+        return;
+    }
     sd_json_teks(json, "jenis", jenis, sizeof(jenis));
     if (strcmp(jenis, "webrtc-tawar") == 0) {
         if (sd_json_teks(json, "sdp", sdp, sizeof(sdp)) != 0) return;
@@ -781,7 +796,7 @@ static void jawab_status(SOCKET s)
         "\"lebar\":%d,\"tinggi\":%d,\"fps\":%d,\"mode\":%d,\"kendali\":%d,\"webrtc\":%d,\"virtual\":%d,\"layar\":[",
         SNAPDESK_VERSI, g_atur->porto, g_status->klien_aktif,
         g_status->lebar, g_status->tinggi, g_status->fps_terukur,
-        g_atur->mode_gambar, g_atur->izinkan_kendali, 1, sd_virtual_aktif());
+        g_atur->mode_gambar, g_atur->izinkan_kendali, !g_atur->lokal_sementara, sd_virtual_aktif());
     for (i = 0; i < n; i++) {
         char nama[256];
         json_aman(layar[i].nama, nama, sizeof(nama));
@@ -840,7 +855,10 @@ static DWORD WINAPI layani_klien(LPVOID arg)
         const char *tubuh = strstr(req, "\r\n\r\n");
         char kode[32] = {0};
         char ekstra[256];
-        if (ip_terkunci(ip) || !sd_kode_masih_berlaku(g_atur)) {
+        AcquireSRWLockShared(&kunci_pengaturan);
+        SdPengaturan saat_masuk = *g_atur;
+        ReleaseSRWLockShared(&kunci_pengaturan);
+        if (ip_terkunci(ip) || !sd_kode_masih_berlaku(&saat_masuk)) {
             kirim_http(s, 429, "application/json", NULL, "{\"ok\":false,\"pesan\":\"coba lagi nanti\"}", 38);
             tutup_klien(s);
             return 0;
@@ -853,7 +871,7 @@ static DWORD WINAPI layani_klien(LPVOID arg)
                 if (p) strncpy(kode, p + 5, sizeof(kode) - 1);
             }
         }
-        if (sd_banding_aman(kode, g_atur->kode_akses)) {
+        if (sd_banding_aman(kode, saat_masuk.kode_akses)) {
             catat_berhasil(ip);
             snprintf(ekstra, sizeof(ekstra),
                 "Set-Cookie: snapdesk=%s; HttpOnly; SameSite=Lax; Path=/\r\n", g_atur->token_sesi);
@@ -1067,6 +1085,7 @@ void sd_isi_url(SdPengaturan *p, SdStatusLangsung *s)
     IP_ADAPTER_ADDRESSES *daftar = NULL, *a;
     snprintf(s->url_lokal, sizeof(s->url_lokal), "http://127.0.0.1:%d", p->porto);
     snprintf(s->url_lan, sizeof(s->url_lan), "http://127.0.0.1:%d", p->porto);
+    if (p->lokal_sementara) return;
     GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST, NULL, NULL, &ukuran);
     daftar = (IP_ADAPTER_ADDRESSES *)malloc(ukuran);
     if (!daftar) return;
@@ -1103,11 +1122,11 @@ int sd_peladen_mulai(SdPengaturan *pengaturan, SdStatusLangsung *status)
     cari_folder_web();
     sd_isi_url(pengaturan, status);
     g_dengar = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    setsockopt(g_dengar, SOL_SOCKET, SO_REUSEADDR, (char *)&ya, sizeof(ya));
+    setsockopt(g_dengar, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (char *)&ya, sizeof(ya));
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons((u_short)pengaturan->porto);
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    addr.sin_addr.s_addr = htonl(pengaturan->lokal_sementara ? INADDR_LOOPBACK : INADDR_ANY);
     if (bind(g_dengar, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
         snprintf(status->pesan_galat, sizeof(status->pesan_galat),
                  "Port %d sedang dipakai. Tutup SnapDesk yang lain, lalu buka lagi.", pengaturan->porto);
